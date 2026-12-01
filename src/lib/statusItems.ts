@@ -61,11 +61,11 @@ const DEFAULT_LENGTH: Record<string, number> = { suns: 2.5 * HOUR, dbacks: 3 * H
 
 interface Timed { item: StatusItem; at: number }
 
-/** A Home Assistant path ("/hassio/…") becomes a full address on this machine's Home Assistant (port 8123) */
+/** A Home Assistant path ("/config/…") becomes a full address on this machine (Connor's Home Assistant opens without a port) */
 export function haUrl(link: string): string {
   if (/^https?:\/\//i.test(link)) return link
   const host = typeof window !== 'undefined' ? window.location.hostname : 'homeassistant.local'
-  return `http://${host}:8123${link.startsWith('/') ? '' : '/'}${link}`
+  return `http://${host}${link.startsWith('/') ? '' : '/'}${link}`
 }
 
 /** The Cameras page, opening that camera's live view (alert ids are cam-now-<camera> / cam-night-<camera>) */

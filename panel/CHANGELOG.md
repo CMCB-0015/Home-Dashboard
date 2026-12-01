@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.33.0
+- Cameras: **no more false "Pictures stuck" chip.** 1.32.0 counted slow picture checks as a stuck bridge, but a healthy lookup of both cameras often takes longer than the bridge's 10-second answer limit. The chip now only appears when a camera command gets no answer at all (Stargazing turning the camera off or back on, or Home / Away). A healthy bridge answers those in 2–3 seconds. It reads "Cameras · eufy bridge not answering · tap to restart it" and clears on the next answered command (or after 30 minutes)
+- Cameras page: a **"Restart eufy bridge ↗"** link (always there) opens the bridge's page in Home Assistant in a new tab, for when you notice frozen pictures yourself
+- The link now goes to the right page: `/config/app/b0e7d1ed_eufy_sdk_bridge/info`, without port 8123 (the address Connor's browser uses). The **eufy_bridge_url** setting still overrides it
+
 ## 1.32.0
 - **Stargazing works even when the eufy bridge is stuck.** On launch night the Front Yard camera didn't answer, and that stopped everything: no lights, no hour. Now the hour starts and the front lights change first, and the camera goes last. If the camera doesn't switch off, a chip says so ("Front Yard camera didn't turn off yet · retrying") and Panel retries every 30 seconds during the hour
 - Ending Stargazing (× or the hour running out) puts the lights back right away and the hour ends on screen. If the bridge is stuck, the camera comes back on as soon as it answers (chip: "camera not back on yet · retrying")

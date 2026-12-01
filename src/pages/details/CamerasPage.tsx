@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useHome } from '../../lib/useHome'
 import { categories } from '../../lib/categories'
 import { relativeTime } from '../../lib/format'
+import { haUrl } from '../../lib/statusItems'
 import { DetailLayout } from '../../components/DetailLayout'
 import { Card } from '../../components/Card'
 import { Snapshot, GuardToggle, StargazingButton } from '../../components/tiles/CamerasCard'
@@ -38,6 +39,12 @@ export function CamerasPage() {
           </div>
         </Card>
       </div>
+      {data.eufyBridgeUrl && (
+        <p className="mt-4 text-xs text-ink-faint">
+          Pictures frozen or a camera not responding?{' '}
+          <a href={haUrl(data.eufyBridgeUrl)} target="_blank" rel="noopener noreferrer" className="font-medium text-ink-dim underline underline-offset-2">Restart eufy bridge ↗</a>
+        </p>
+      )}
       {open && <CameraSheet cameras={data.cameras} startId={open} onClose={() => setOpen(null)} />}
     </DetailLayout>
   )

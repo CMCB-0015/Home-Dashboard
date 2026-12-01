@@ -304,14 +304,14 @@ export function cameraAlerts(cams: Camera[]): AlertItem[] {
     if (c.status === 'offline') out.push({ id: `cam-off-${c.id}`, category: 'cameras', severity: 'warning', message: 'Camera is offline', deviceName: c.name, timestamp: new Date().toISOString() })
     else if (c.battery !== null && c.battery <= 20) out.push({ id: `cam-batt-${c.id}`, category: 'cameras', severity: 'warning', message: `Battery ${c.battery}%`, deviceName: c.name, timestamp: new Date().toISOString() })
   }
-  if (bridgeStuckSince) {
-    out.push({ id: 'cam-bridge-stuck', category: 'cameras', severity: 'warning', deviceName: 'Cameras', message: 'Pictures stuck: eufy bridge not answering · tap to restart it', timestamp: new Date(bridgeStuckSince).toISOString(), link: bridgeLink() })
+  if (bridgeStuck()) {
+    out.push({ id: 'cam-bridge-stuck', category: 'cameras', severity: 'warning', deviceName: 'Cameras', message: 'eufy bridge not answering · tap to restart it', timestamp: new Date(bridgeStuckSince!).toISOString(), link: eufyBridgeUrl() })
   }
   if (cameraRestore.length && !stargaze) {
-    out.push({ id: 'cam-stargaze-restore', category: 'cameras', severity: 'warning', deviceName: 'Stargazing over', message: `${cameraRestore.map((id) => ha.name(ha.states.get(id) ?? { entity_id: id, state: '', attributes: {} } as HAState).replace(/ Enabled$/, '')).join(' and ')} camera not back on yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuckSince ? bridgeLink() : undefined })
+    out.push({ id: 'cam-stargaze-restore', category: 'cameras', severity: 'warning', deviceName: 'Stargazing over', message: `${cameraRestore.map((id) => ha.name(ha.states.get(id) ?? { entity_id: id, state: '', attributes: {} } as HAState).replace(/ Enabled$/, '')).join(' and ')} camera not back on yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuck() ? eufyBridgeUrl() : undefined })
   }
   if (stargaze?.cameraPending && stargaze.until > now) {
-    out.push({ id: 'cam-stargaze-camera', category: 'cameras', severity: 'warning', deviceName: 'Stargazing on', message: `${stargaze.cameraName ?? 'Front Yard'} camera didn't turn off yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuckSince ? bridgeLink() : undefined })
+    out.push({ id: 'cam-stargaze-camera', category: 'cameras', severity: 'warning', deviceName: 'Stargazing on', message: `${stargaze.cameraName ?? 'Front Yard'} camera didn't turn off yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuck() ? eufyBridgeUrl() : undefined })
   }
   // Clean up expired overnight events
   let dropped = false
@@ -325,30 +325,46 @@ export function cameraAlerts(cams: Camera[]): AlertItem[] {
 // (local, no camera wake, no battery). Only a camera that recorded something new
 // gets a new picture, and that new picture is the motion (pictureMotion above).
 //
-// Stuck-bridge check (1.32.0): the bridge answers a refresh in a second or two. When its
-// link to the HomeBase is stuck, it gives up and answers after exactly 10 s (or Home
-// Assistant times out at 15 s). Quiet hours with no motion still answer fast, so several
-// slow answers in a row = the bridge is stuck (pictures and camera commands frozen until
-// it restarts). Panel then shows a chip that opens the bridge's page to restart it.
-/** A refresh answer this slow counts as "not answering" (the bridge's own give-up is 10 s) */
-const STUCK_ANSWER_MS = 9_000
-/** This many slow answers in a row (one a minute) = stuck. A burst of motion can briefly queue a few */
-const STUCK_AFTER = 5
-let slowInARow = 0
+// Stuck-bridge check (1.33.0). 1.32.0 timed the refresh above, but on Connor's HomeBase a
+// healthy lookup of both cameras often runs past the bridge's 10 s answer limit, so slow
+// answers meant nothing (false "Pictures stuck" chip, Dec 1). The bridge reports nothing
+// about its HomeBase link either. The one clear sign: a camera command (Stargazing's
+// camera off/on, Home/Away) that gets no answer at all. A healthy bridge answers those in
+// 2–3 s; Home Assistant gives up at 15 s. Then Panel shows a chip linking to the bridge's
+// page in Home Assistant (Restart). The Cameras page always has that link too.
+/** The chip clears by itself after this long without another unanswered command */
+const STUCK_CHIP_MS = 30 * 60_000
 let bridgeStuckSince: number | null = null
+let bridgeStuckLast = 0
 function noteBridgeAnswer(ok: boolean) {
+  const was = !!bridgeStuckSince
   if (ok) {
-    if (bridgeStuckSince) console.log('[cameras] eufy bridge answering again')
-    slowInARow = 0; bridgeStuckSince = null
-    return
+    if (was) console.log('[cameras] eufy bridge answering again')
+    bridgeStuckSince = null
+  } else {
+    bridgeStuckLast = Date.now()
+    if (!was) {
+      bridgeStuckSince = bridgeStuckLast
+      console.warn('[cameras] eufy bridge gave no answer to a camera command — restart the eufy-sdk bridge app')
+    }
   }
-  slowInARow++
-  if (slowInARow >= STUCK_AFTER && !bridgeStuckSince) {
-    bridgeStuckSince = Date.now()
-    console.warn(`[cameras] eufy bridge not answering (${slowInARow} slow refreshes in a row) — restart the eufy-sdk bridge app`)
-  }
+  if (was !== !!bridgeStuckSince) ha.notify()
+}
+function bridgeStuck(): boolean {
+  if (bridgeStuckSince && Date.now() - bridgeStuckLast > STUCK_CHIP_MS) bridgeStuckSince = null
+  return !!bridgeStuckSince
 }
 const timedOut = (e: unknown) => e instanceof Error && /took too long/i.test(e.message)
+/** A camera/HomeBase command through Home Assistant; no answer = the bridge is stuck */
+async function eufyCommand(domain: string, service: string, ids: string[]) {
+  try {
+    await ha.callService(domain, service, {}, ids)
+    noteBridgeAnswer(true)
+  } catch (e) {
+    if (timedOut(e)) noteBridgeAnswer(false)
+    throw e
+  }
+}
 
 let refreshing = false
 async function refreshPictures() {
@@ -356,27 +372,16 @@ async function refreshPictures() {
   const buttons = resolve().filter((f) => !(f.parts.enabled?.state === 'off')).map((f) => f.parts.refresh).filter((b): b is HAState => !!b && b.state !== 'unavailable').map((b) => b.entity_id)
   if (!buttons.length) return
   refreshing = true
-  const t0 = Date.now()
-  try {
-    await ha.callService('button', 'press', {}, buttons)
-    const slow = Date.now() - t0 >= STUCK_ANSWER_MS
-    const was = !!bridgeStuckSince
-    noteBridgeAnswer(!slow)
-    if (was !== !!bridgeStuckSince) ha.notify()
-  } catch (e) {
-    console.warn('[cameras] refresh last event failed:', e instanceof Error ? e.message : e)
-    const was = !!bridgeStuckSince
-    if (timedOut(e)) noteBridgeAnswer(false)
-    if (was !== !!bridgeStuckSince) ha.notify()
-  } finally { refreshing = false }
+  try { await ha.callService('button', 'press', {}, buttons) }
+  catch (e) { console.warn('[cameras] refresh last event failed:', e instanceof Error ? e.message : e) }
+  finally { refreshing = false }
 }
 
-/** Where the chip sends you: the bridge app's page in Home Assistant (Restart is there) */
-function bridgeLink(): string {
-  // Custom-repository apps get "<first 8 of sha1(repository URL)>_<slug>":
-  // sha1("https://github.com/mega-yfue/ha-eufy-sdk-addon") → b0e7d1ed. Wrong? Paste the page's
-  // address into the eufy_bridge_url setting.
-  return env('EUFY_BRIDGE_URL')?.trim() || '/hassio/addon/b0e7d1ed_eufy_sdk_bridge/info'
+/** The eufy-sdk bridge app's page in Home Assistant (Restart is there) */
+export function eufyBridgeUrl(): string {
+  // Connor's address (Dec 1): http://<Lenovo>/config/app/b0e7d1ed_eufy_sdk_bridge/info, no port.
+  // A path is completed with the host Panel is opened from. Setting eufy_bridge_url overrides it.
+  return env('EUFY_BRIDGE_URL')?.trim() || '/config/app/b0e7d1ed_eufy_sdk_bridge/info'
 }
 
 // ── Stargazing: the Front Yard camera off for an hour ─────────────────────
@@ -441,15 +446,12 @@ async function restoreCameras() {
   if (!cameraRestore.length || restoring || ha.status !== 'connected') return
   restoring = true
   try {
-    await ha.callService('switch', 'turn_on', {}, cameraRestore)
+    await eufyCommand('switch', 'turn_on', cameraRestore)
     cameraRestore = []
     await cacheSet(RESTORE_KEY, [])
     ha.notify()
   } catch (e) {
     console.warn('[stargazing] could not turn the camera back on, retrying in 30 s:', e instanceof Error ? e.message : e)
-    const was = !!bridgeStuckSince
-    if (timedOut(e)) { slowInARow = Math.max(slowInARow, STUCK_AFTER - 1); noteBridgeAnswer(false) }
-    if (was !== !!bridgeStuckSince) ha.notify()
   } finally { restoring = false }
 }
 
@@ -472,13 +474,10 @@ async function retryCameraOff() {
   if (ha.states.get(id)?.state === 'off') { s.cameraPending = null; await cacheSet('camera-stargazing', s); ha.notify(); return }
   cameraTrying = true
   try {
-    await ha.callService('switch', 'turn_off', {}, [id])
+    await eufyCommand('switch', 'turn_off', [id])
     if (stargaze === s) { s.cameraPending = null; await cacheSet('camera-stargazing', s); ha.notify() }
   } catch (e) {
     console.warn('[stargazing] camera off failed, retrying in 30 s:', e instanceof Error ? e.message : e)
-    const was = !!bridgeStuckSince
-    if (timedOut(e)) { slowInARow = Math.max(slowInARow, STUCK_AFTER - 1); noteBridgeAnswer(false) }
-    if (was !== !!bridgeStuckSince) ha.notify()
   } finally { cameraTrying = false }
 }
 
@@ -494,7 +493,7 @@ export async function camerasCommand(b: { action?: string; mode?: string; minute
     if (!panel) throw new Error('No HomeBase found in Home Assistant')
     const service = b.mode === 'away' ? 'alarm_arm_away' : b.mode === 'home' ? 'alarm_arm_home' : null
     if (!service) throw new Error('Unknown mode')
-    await ha.callService('alarm_control_panel', service, {}, [panel.entity_id])
+    await eufyCommand('alarm_control_panel', service, [panel.entity_id])
     return
   }
   if (b.action === 'stargazing') {

@@ -40,7 +40,7 @@ const BUILD = (() => {
 import { vacuumState, vacuumAlerts } from './vacuum.ts'
 import { scheduledCleans } from './vacuumScheduled.ts'
 import { shoppingState, startShopping } from './shopping.ts'
-import { camerasState, cameraAlerts, guardMode, stargazingUntil, startCameras } from './cameras.ts'
+import { camerasState, cameraAlerts, guardMode, stargazingUntil, startCameras, eufyBridgeUrl } from './cameras.ts'
 
 let weather: Weather | null = null
 let tides: Tides | null = null
@@ -164,6 +164,7 @@ export function buildState(): HomeState {
     cameras,
     guardMode: sources.cameras === 'live' ? guardMode() : demo.guardMode,
     stargazingUntil: sources.cameras === 'live' ? stargazingUntil() : demo.stargazingUntil,
+    eufyBridgeUrl: eufyBridgeUrl(),
     calendar,
     calendars: sources.calendar === 'live' ? calendarList() : demo.calendars,
     calendarRange: sources.calendar === 'live' ? calendarRange() ?? undefined : demo.calendarRange,

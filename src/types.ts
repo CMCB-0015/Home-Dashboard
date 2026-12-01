@@ -617,6 +617,8 @@ export interface HomeState {
   guardMode: GuardMode
   /** Stargazing: motion lights off until this time (ISO), null when off */
   stargazingUntil: string | null
+  /** The eufy-sdk bridge app's page in Home Assistant (Restart); a path = on this machine */
+  eufyBridgeUrl?: string
   /** The vacuum card (null = not found in Home Assistant) */
   vacuum?: VacuumState | null
   irrigationZones: IrrigationZone[]
