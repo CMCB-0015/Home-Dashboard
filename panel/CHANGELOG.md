@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.32.0
+- **Stargazing works even when the eufy bridge is stuck.** On launch night the Front Yard camera didn't answer, and that stopped everything: no lights, no hour. Now the hour starts and the front lights change first, and the camera goes last. If the camera doesn't switch off, a chip says so ("Front Yard camera didn't turn off yet · retrying") and Panel retries every 30 seconds during the hour
+- Ending Stargazing (× or the hour running out) puts the lights back right away and the hour ends on screen. If the bridge is stuck, the camera comes back on as soon as it answers (chip: "camera not back on yet · retrying")
+- **"Pictures stuck" chip.** Panel times its once-a-minute picture check: the bridge answers in a second or two, but when its link to the HomeBase is stuck it answers after 10 seconds. After 5 slow answers in a row (or a camera command that gets no answer), an amber chip shows "Cameras · Pictures stuck: eufy bridge not answering · tap to restart it". Tapping it opens the eufy-sdk bridge's page in Home Assistant in a new tab, where Restart is. It clears by itself on the next quick answer. Quiet hours with no motion don't trigger it
+- New setting **eufy_bridge_url** (Configuration tab, optional): the page the chip opens, if the built-in address doesn't find the bridge's page
+- The Alerts page shows an "Open in Home Assistant" link for alerts like this one
+
 ## 1.31.0
 - Climate: **when the system is off the card is an indoor thermometer** instead of saying "Off" everywhere. The dial shows the inside temperature with humidity under it, and a soft white glow fills the ring up to the inside temperature. No dot on the ring (nothing is set while off). "Off" now shows only next to "Climate" and on the "Off ⌄" pill (still tap it for Heat / Cool / Off)
 - Climate: two tiles under the dial while off: **Outside** (temperature and humidity from Panel's weather) and the inside **Dew point** with how it feels (Dry / Comfortable / Sticky / Muggy, same bands as the Weather card)

@@ -6,6 +6,7 @@ import { relativeTime } from '../../lib/format'
 import { DetailLayout } from '../../components/DetailLayout'
 import { Card } from '../../components/Card'
 import type { Category, Severity } from '../../types'
+import { haUrl } from '../../lib/statusItems'
 
 const icon: Record<Severity, { I: typeof Info; color: string }> = {
   info: { I: Info, color: 'var(--color-ink-dim)' },
@@ -44,6 +45,7 @@ export function AlertsPage() {
                 <div>
                   <p className="text-sm"><span className="font-medium">{a.deviceName}</span><span className="text-ink-dim"> · {a.message}</span></p>
                   <p className="mt-0.5 text-xs text-ink-faint">{categories[a.category].label} · {relativeTime(a.timestamp)}</p>
+                  {a.link && <a href={haUrl(a.link)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-medium text-ink underline underline-offset-2">Open in Home Assistant ↗</a>}
                 </div>
               </div>
             )

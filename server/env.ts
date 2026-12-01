@@ -22,6 +22,7 @@ const OPTION_NAMES: Record<string, string> = {
   idle_minutes: 'IDLE_MINUTES',
   idle_brightness: 'IDLE_BRIGHTNESS',
   camera_offline_minutes: 'CAMERA_OFFLINE_MINUTES',
+  eufy_bridge_url: 'EUFY_BRIDGE_URL',
   tide_station: 'TIDE_STATION',
 }
 

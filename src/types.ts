@@ -602,6 +602,8 @@ export type Severity = 'info' | 'warning' | 'critical'
 export interface AlertItem {
   id: string; category: Category; severity: Severity
   message: string; deviceName: string; timestamp: string
+  /** Opens in a new browser tab when the chip is tapped (a path = on Home Assistant, port 8123) */
+  link?: string
 }
 
 export interface HomeState {

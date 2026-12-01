@@ -33,6 +33,8 @@ export interface StatusItem {
   href?: string | null
   /** Quick run waiting / missed: amber */
   warn?: boolean
+  /** Opens in a new browser tab (e.g. the eufy bridge's page in Home Assistant) */
+  external?: string
 }
 
 const HOUR = 3_600_000
@@ -59,6 +61,13 @@ const DEFAULT_LENGTH: Record<string, number> = { suns: 2.5 * HOUR, dbacks: 3 * H
 
 interface Timed { item: StatusItem; at: number }
 
+/** A Home Assistant path ("/hassio/…") becomes a full address on this machine's Home Assistant (port 8123) */
+export function haUrl(link: string): string {
+  if (/^https?:\/\//i.test(link)) return link
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'homeassistant.local'
+  return `http://${host}:8123${link.startsWith('/') ? '' : '/'}${link}`
+}
+
 /** The Cameras page, opening that camera's live view (alert ids are cam-now-<camera> / cam-night-<camera>) */
 function liveLink(alertId: string): string {
   const cam = /^cam-(?:now|night)-(camera\.[a-z0-9_]+)$/.exec(alertId)?.[1]
@@ -78,7 +87,7 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
         // Overnight motion (10 PM–6 AM) stays until 9 AM: "Garage · Pet detected at 2:43 AM last night"
         ? { id: `alert-${a.id}`, kind: 'motion', label: a.deviceName, text: a.message, category: a.category, href: liveLink(a.id) }
         : { id: `alert-${a.id}`, kind: 'motion', text: `${a.message} · ${a.deviceName}`, detail: 'just now', category: a.category, href: liveLink(a.id) })
-      : { id: `alert-${a.id}`, kind: 'alert', text: `${a.deviceName} · ${a.message}`, category: a.category })
+      : { id: `alert-${a.id}`, kind: 'alert', text: `${a.deviceName} · ${a.message}`, category: a.category, external: a.link ? haUrl(a.link) : undefined })
 
   alerts.sort((a, b) => Number(b.kind === 'motion') - Number(a.kind === 'motion'))
 

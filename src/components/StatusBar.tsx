@@ -108,6 +108,10 @@ function Chip({ item, onOpenPlanner, onOpenApp }: { item: StatusItem; onOpenPlan
       ? <button role="listitem" onClick={() => onOpenApp({ url: href, app: launch ? 'twilight' : 'brief', subtitle })} className={cls} style={style}>{body}</button>
       : <span role="listitem" className={cls} style={style}>{body}</span>
   }
+  if (item.external) {
+    // Opens in a new tab (Home Assistant's own page, e.g. to restart the eufy bridge)
+    return <a role="listitem" href={item.external} target="_blank" rel="noopener noreferrer" className={cls} style={style}>{body}</a>
+  }
   const to = (item.kind === 'motion' || item.kind === 'quickrun' || item.kind === 'vacrun') && item.href ? item.href : item.category && PAGES.has(item.category) ? categories[item.category].path : '/alerts'
   return <Link role="listitem" to={to} className={cls} style={style}>{body}</Link>
 }

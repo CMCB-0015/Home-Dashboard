@@ -304,6 +304,15 @@ export function cameraAlerts(cams: Camera[]): AlertItem[] {
     if (c.status === 'offline') out.push({ id: `cam-off-${c.id}`, category: 'cameras', severity: 'warning', message: 'Camera is offline', deviceName: c.name, timestamp: new Date().toISOString() })
     else if (c.battery !== null && c.battery <= 20) out.push({ id: `cam-batt-${c.id}`, category: 'cameras', severity: 'warning', message: `Battery ${c.battery}%`, deviceName: c.name, timestamp: new Date().toISOString() })
   }
+  if (bridgeStuckSince) {
+    out.push({ id: 'cam-bridge-stuck', category: 'cameras', severity: 'warning', deviceName: 'Cameras', message: 'Pictures stuck: eufy bridge not answering · tap to restart it', timestamp: new Date(bridgeStuckSince).toISOString(), link: bridgeLink() })
+  }
+  if (cameraRestore.length && !stargaze) {
+    out.push({ id: 'cam-stargaze-restore', category: 'cameras', severity: 'warning', deviceName: 'Stargazing over', message: `${cameraRestore.map((id) => ha.name(ha.states.get(id) ?? { entity_id: id, state: '', attributes: {} } as HAState).replace(/ Enabled$/, '')).join(' and ')} camera not back on yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuckSince ? bridgeLink() : undefined })
+  }
+  if (stargaze?.cameraPending && stargaze.until > now) {
+    out.push({ id: 'cam-stargaze-camera', category: 'cameras', severity: 'warning', deviceName: 'Stargazing on', message: `${stargaze.cameraName ?? 'Front Yard'} camera didn't turn off yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuckSince ? bridgeLink() : undefined })
+  }
   // Clean up expired overnight events
   let dropped = false
   for (const [k, v] of Object.entries(night)) if (now >= v.until) { delete night[k]; dropped = true }
@@ -315,22 +324,71 @@ export function cameraAlerts(cams: Camera[]): AlertItem[] {
 // Pressing "Refresh last event" makes the bridge query the HomeBase's recording list
 // (local, no camera wake, no battery). Only a camera that recorded something new
 // gets a new picture, and that new picture is the motion (pictureMotion above).
+//
+// Stuck-bridge check (1.32.0): the bridge answers a refresh in a second or two. When its
+// link to the HomeBase is stuck, it gives up and answers after exactly 10 s (or Home
+// Assistant times out at 15 s). Quiet hours with no motion still answer fast, so several
+// slow answers in a row = the bridge is stuck (pictures and camera commands frozen until
+// it restarts). Panel then shows a chip that opens the bridge's page to restart it.
+/** A refresh answer this slow counts as "not answering" (the bridge's own give-up is 10 s) */
+const STUCK_ANSWER_MS = 9_000
+/** This many slow answers in a row (one a minute) = stuck. A burst of motion can briefly queue a few */
+const STUCK_AFTER = 5
+let slowInARow = 0
+let bridgeStuckSince: number | null = null
+function noteBridgeAnswer(ok: boolean) {
+  if (ok) {
+    if (bridgeStuckSince) console.log('[cameras] eufy bridge answering again')
+    slowInARow = 0; bridgeStuckSince = null
+    return
+  }
+  slowInARow++
+  if (slowInARow >= STUCK_AFTER && !bridgeStuckSince) {
+    bridgeStuckSince = Date.now()
+    console.warn(`[cameras] eufy bridge not answering (${slowInARow} slow refreshes in a row) — restart the eufy-sdk bridge app`)
+  }
+}
+const timedOut = (e: unknown) => e instanceof Error && /took too long/i.test(e.message)
+
 let refreshing = false
 async function refreshPictures() {
   if (refreshing || ha.status !== 'connected') return
   const buttons = resolve().filter((f) => !(f.parts.enabled?.state === 'off')).map((f) => f.parts.refresh).filter((b): b is HAState => !!b && b.state !== 'unavailable').map((b) => b.entity_id)
   if (!buttons.length) return
   refreshing = true
-  try { await ha.callService('button', 'press', {}, buttons) }
-  catch (e) { console.warn('[cameras] refresh last event failed:', e instanceof Error ? e.message : e) }
-  finally { refreshing = false }
+  const t0 = Date.now()
+  try {
+    await ha.callService('button', 'press', {}, buttons)
+    const slow = Date.now() - t0 >= STUCK_ANSWER_MS
+    const was = !!bridgeStuckSince
+    noteBridgeAnswer(!slow)
+    if (was !== !!bridgeStuckSince) ha.notify()
+  } catch (e) {
+    console.warn('[cameras] refresh last event failed:', e instanceof Error ? e.message : e)
+    const was = !!bridgeStuckSince
+    if (timedOut(e)) noteBridgeAnswer(false)
+    if (was !== !!bridgeStuckSince) ha.notify()
+  } finally { refreshing = false }
+}
+
+/** Where the chip sends you: the bridge app's page in Home Assistant (Restart is there) */
+function bridgeLink(): string {
+  // Custom-repository apps get "<first 8 of sha1(repository URL)>_<slug>":
+  // sha1("https://github.com/mega-yfue/ha-eufy-sdk-addon") → b0e7d1ed. Wrong? Paste the page's
+  // address into the eufy_bridge_url setting.
+  return env('EUFY_BRIDGE_URL')?.trim() || '/hassio/addon/b0e7d1ed_eufy_sdk_bridge/info'
 }
 
 // ── Stargazing: the Front Yard camera off for an hour ─────────────────────
 // Off = no motion light at all (and no Front Yard recording; Connor is out there).
 // The Garage stays on. Uses the camera's "Enabled" switch, never Spotlight Enabled.
 // 1.29.0: also the front lights (Front Door off, Garage 60%, Front Yard Landscape off), put back at the end.
-interface Stargaze { until: number; switches: string[]; lights?: StargazeLight[] }
+interface Stargaze {
+  until: number; switches: string[]; lights?: StargazeLight[]
+  /** 1.32.0: the camera's switch-off hasn't gone through yet (retried every 30 s during the hour) */
+  cameraPending?: string | null
+  cameraName?: string
+}
 let stargaze: Stargaze | null = null
 let stargazeTimer: NodeJS.Timeout | null = null
 /** Only camera on/off switches may be restored (a 1.18/1.19 Stargazing hour saved Spotlight switches) */
@@ -351,30 +409,77 @@ async function endStargazing(): Promise<void> {
   const s = stargaze
   if (!s) return
   if (ha.status !== 'connected') {
-    // Try again in a minute; the camera must come back on
+    // Try again in a minute; the lights and camera must come back
     stargazeTimer = setTimeout(() => { void endStargazing() }, 60_000)
     return
   }
   try {
-    const switches = safeSwitches(s.switches)
-    if (switches.length) await ha.callService('switch', 'turn_on', {}, switches)
-    // Lights only go back if nothing else changed them during the hour (safe to repeat on a retry)
+    // Lights first: a stuck eufy bridge mustn't keep the front lights down
+    // (only if nothing else changed them during the hour; safe to repeat on a retry)
     if (s.lights?.length) await restoreStargazeLights(s.lights)
-    stargaze = null
-    await cacheSet('camera-stargazing', null)
+  } catch (e) {
+    console.warn('[stargazing] could not put the lights back, retrying in a minute:', e instanceof Error ? e.message : e)
+    stargazeTimer = setTimeout(() => { void endStargazing() }, 60_000)
+    return
+  }
+  // The hour is over on screen now; the camera comes back on in the background (1.32.0)
+  cameraRestore = [...new Set([...cameraRestore, ...safeSwitches(s.switches)])]
+  stargaze = null
+  if (stargazeTimer) clearTimeout(stargazeTimer)
+  stargazeTimer = null
+  await cacheSet('camera-stargazing', null)
+  await cacheSet(RESTORE_KEY, cameraRestore)
+  ha.notify()
+  void restoreCameras()
+}
+
+/** Camera switches Stargazing still has to turn back on (kept if the bridge is stuck at the end) */
+const RESTORE_KEY = 'camera-stargazing-restore'
+let cameraRestore: string[] = []
+let restoring = false
+async function restoreCameras() {
+  if (!cameraRestore.length || restoring || ha.status !== 'connected') return
+  restoring = true
+  try {
+    await ha.callService('switch', 'turn_on', {}, cameraRestore)
+    cameraRestore = []
+    await cacheSet(RESTORE_KEY, [])
     ha.notify()
   } catch (e) {
-    console.warn('[cameras] could not turn the camera back on, retrying in a minute:', e instanceof Error ? e.message : e)
-    stargazeTimer = setTimeout(() => { void endStargazing() }, 60_000)
-  }
+    console.warn('[stargazing] could not turn the camera back on, retrying in 30 s:', e instanceof Error ? e.message : e)
+    const was = !!bridgeStuckSince
+    if (timedOut(e)) { slowInARow = Math.max(slowInARow, STUCK_AFTER - 1); noteBridgeAnswer(false) }
+    if (was !== !!bridgeStuckSince) ha.notify()
+  } finally { restoring = false }
 }
 
 export function startCameras() {
   // Pick up a Stargazing hour that was running when the app restarted
   void cacheGet<Stargaze>('camera-stargazing').then((s) => {
-    if (s && !stargaze) { stargaze = { until: s.until, switches: safeSwitches(s.switches ?? []), lights: s.lights ?? [] }; schedule() }
+    if (s && !stargaze) { stargaze = { ...s, switches: safeSwitches(s.switches ?? []), lights: s.lights ?? [] }; schedule() }
   })
   setInterval(() => { void refreshPictures() }, REFRESH_MS)
+  void cacheGet<string[]>(RESTORE_KEY).then((l) => { if (l?.length) cameraRestore = [...new Set([...cameraRestore, ...safeSwitches(l)])] })
+  setInterval(() => { void retryCameraOff(); void restoreCameras() }, 30_000)
+}
+
+/** Turn the Stargazing camera off; on failure the hour carries on and this runs again in 30 s */
+let cameraTrying = false
+async function retryCameraOff() {
+  const s = stargaze
+  if (!s?.cameraPending || cameraTrying || s.until <= Date.now() || ha.status !== 'connected') return
+  const id = s.cameraPending
+  if (ha.states.get(id)?.state === 'off') { s.cameraPending = null; await cacheSet('camera-stargazing', s); ha.notify(); return }
+  cameraTrying = true
+  try {
+    await ha.callService('switch', 'turn_off', {}, [id])
+    if (stargaze === s) { s.cameraPending = null; await cacheSet('camera-stargazing', s); ha.notify() }
+  } catch (e) {
+    console.warn('[stargazing] camera off failed, retrying in 30 s:', e instanceof Error ? e.message : e)
+    const was = !!bridgeStuckSince
+    if (timedOut(e)) { slowInARow = Math.max(slowInARow, STUCK_AFTER - 1); noteBridgeAnswer(false) }
+    if (was !== !!bridgeStuckSince) ha.notify()
+  } finally { cameraTrying = false }
 }
 
 function stargazeCamera(): Found | undefined {
@@ -395,19 +500,32 @@ export async function camerasCommand(b: { action?: string; mode?: string; minute
   if (b.action === 'stargazing') {
     const minutes = Number(b.minutes)
     if (!minutes) { await endStargazing(); return }
-    const sw = stargazeCamera()?.parts.enabled
-    if (!sw || !usable(sw)) throw new Error(`No “Enabled” switch found on the ${STARGAZE_CAMERA} camera`)
-    // Only turn back on what Stargazing turned off; tapping again keeps the original list
-    const switches = stargaze ? stargaze.switches : sw.state === 'on' ? [sw.entity_id] : []
-    if (sw.state === 'on') await ha.callService('switch', 'turn_off', {}, [sw.entity_id])
+    // 1.32.0 order: start the hour and set the lights first, the camera last. A stuck eufy
+    // bridge (Nov 29: launch night) used to fail the camera step and stop everything.
+    const cam = stargazeCamera()
+    const sw = cam?.parts.enabled && usable(cam.parts.enabled) ? cam.parts.enabled : null
+    const camOn = sw?.state === 'on'
     // Front lights: a restart tap only sets lights not already handled this hour (keeps their saved "before")
     const before = stargaze?.lights ?? []
     const { changed, failed } = await stargazeLights(before.map((l) => l.id))
-    stargaze = { until: Date.now() + Math.min(minutes * 60_000, STARGAZE_MS), switches: safeSwitches([...new Set([...switches, ...(sw.state === 'on' ? [sw.entity_id] : [])])]), lights: [...before, ...changed] }
+    // Only turn back on what Stargazing turned off; tapping again keeps the original list
+    // A camera still waiting to come back on from the last hour is wanted off again
+    const pendingBack = sw && cameraRestore.includes(sw.entity_id)
+    if (pendingBack) { cameraRestore = cameraRestore.filter((id) => id !== sw!.entity_id); await cacheSet(RESTORE_KEY, cameraRestore) }
+    const switches = safeSwitches([...new Set([...(stargaze?.switches ?? []), ...(camOn || pendingBack ? [sw!.entity_id] : [])])])
+    stargaze = {
+      until: Date.now() + Math.min(minutes * 60_000, STARGAZE_MS),
+      switches, lights: [...before, ...changed],
+      cameraPending: camOn ? sw!.entity_id : stargaze?.cameraPending ?? null,
+      cameraName: cam ? ha.name(cam.camera) : undefined,
+    }
     await cacheSet('camera-stargazing', stargaze)
     schedule()
     ha.notify()
-    if (failed.length) throw new Error(`Stargazing is on, but ${failed.join(' and ')} didn't change`)
+    // Not awaited: a stuck bridge takes 15 s to fail, and the hour and lights are already set
+    if (camOn) void retryCameraOff()
+    const problems = [...failed, ...(sw ? [] : [`the ${STARGAZE_CAMERA} camera (not found)`])]
+    if (problems.length) throw new Error(`Stargazing is on, but ${problems.join(' and ')} didn't change`)
     return
   }
   throw new Error('Unknown camera command')
