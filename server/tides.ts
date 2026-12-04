@@ -65,6 +65,9 @@ export async function getTides(): Promise<Tides | null> {
   return cache
 }
 
+/** For the Connections menu */
+export const tideFeedStatus = () => ({ ok: !!cache, problem })
+
 export function tideNotes() {
   const now = Date.now()
   const next = cache?.events.find((e) => Date.parse(e.time) > now)

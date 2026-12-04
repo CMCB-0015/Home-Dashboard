@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, Droplet, ChevronRight, Flame, Minus, Plus, Power, Snowflake } from 'lucide-react'
+import { Check, ChevronDown, Droplet, Flame, Minus, Plus, Power, Snowflake } from 'lucide-react'
 import { useHome } from '../../lib/useHome'
 import { categories } from '../../lib/categories'
 import { rgba } from '../../lib/lightColor'
@@ -93,7 +93,7 @@ export function ClimateCard() {
 
   return (
     <Card className="h-full" accent={c} title="Climate" category="climate" subtitle={MODE_LABEL[t.mode]} style={wash}
-      headerRight={<Link to={cfg.path} aria-label="Climate page" className="-mr-1 flex rounded-full p-1 text-ink-faint hover:text-ink"><ChevronRight size={16} /></Link>}
+      page={{ to: cfg.path, label: 'Climate page' }}
       bodyClassName="flex flex-col items-center justify-center gap-2"
       actions={
         <div className="flex w-full items-center justify-between">

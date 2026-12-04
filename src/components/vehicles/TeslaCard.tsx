@@ -119,7 +119,7 @@ export function TeslaCard({ className = 'h-full', onPage = false }: { className?
   if (!data) return null
   if (!t) {
     return (
-      <Card className={className} accent="var(--color-vehicles)" title="Vehicles" category="vehicles" placeholder>
+      <Card className={className} accent="var(--color-vehicles)" title="Tesla" category="vehicles" placeholder page={{ to: '/vehicles', label: 'Tesla page' }}>
         <div className="flex h-56 items-center justify-center"><img src={CAR_IMG} alt="" className="w-[260px]" /></div>
       </Card>
     )
@@ -195,8 +195,8 @@ export function TeslaCard({ className = 'h-full', onPage = false }: { className?
 
   return (
     <>
-      <Card className={className} accent={accent} title="Vehicles" category="vehicles" style={wash}
-        headerRight={headerRight}
+      <Card className={className} accent={accent} title="Tesla" category="vehicles" style={wash}
+        headerRight={headerRight} page={onPage ? undefined : { to: '/vehicles', label: 'Tesla page' }}
         bodyClassName="flex flex-col">
         <h3 className="font-display text-[26px] font-semibold leading-tight">{HOME.tesla.name}</h3>
         {tiresOn ? (

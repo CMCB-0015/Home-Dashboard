@@ -19,7 +19,7 @@ export const categories: Record<Category, CategoryConfig> = {
   cameras: c('cameras', 'Cameras', Camera),
   vacuum: c('vacuum', 'Vacuum', Bot),
   irrigation: c('irrigation', 'Irrigation', Droplets),
-  vehicles: c('vehicles', 'Vehicles', Car),
+  vehicles: c('vehicles', 'Tesla', Car),
   sonos: c('sonos', 'Sonos', Music),
   weather: c('weather', 'Weather', CloudSun),
   calendar: c('calendar', 'Calendar', CalendarDays),

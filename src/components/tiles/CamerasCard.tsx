@@ -175,7 +175,8 @@ export function CamerasCard() {
     <>
       <Card accent={cfg.color} title="Cameras" category="cameras"
         subtitle={active ? `Motion now · ${data.cameras.filter(motionNow).map((c) => c.name).join(', ')}` : stars ? 'Stargazing · Front Yard off' : `${online} of ${data.cameras.length} online`}
-        headerRight={<div className="flex items-center gap-2"><StargazingButton /><GuardToggle /></div>} bodyClassName="flex flex-col"
+        headerRight={<div className="flex items-center gap-2"><StargazingButton /><GuardToggle /></div>}
+        page={{ to: '/cameras', label: 'Cameras page' }} bodyClassName="flex flex-col"
         style={active ? { backgroundImage: 'linear-gradient(180deg, rgba(124,140,240,0.16) 0%, rgba(124,140,240,0.05) 45%, transparent 80%)' }
           : stars ? { backgroundImage: 'linear-gradient(180deg, rgba(22,20,54,0.95) 0%, rgba(7,10,28,0.55) 50%, transparent 85%)' } : undefined}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 fit:min-h-0 fit:flex-1">

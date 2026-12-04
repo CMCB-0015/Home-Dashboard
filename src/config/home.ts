@@ -187,6 +187,24 @@ export const HOME = {
     /** Launch chips show this many days ahead */
     launchDays: 3,
   },
+  /**
+   * The Connections menu (1.34.0): the plug in the header. "On the dashboard" lists
+   * the cards; "More connections" lists every other Home Assistant integration that
+   * has devices, found on its own, so a new connection shows up with no code change.
+   */
+  connections: {
+    /** Integrations a card already covers (they're listed with their card instead) */
+    cardPlatforms: ['nest', 'hue', 'vesync', 'sonos', 'teslemetry', 'tesla_fleet', 'tessie', 'eufy_sdk', 'roborock', 'google', 'bring'] as readonly string[],
+    /** Home Assistant's own building blocks: never listed */
+    hide: ['sun', 'backup', 'hassio', 'homeassistant', 'person', 'zone', 'input_boolean', 'input_button', 'input_datetime',
+      'input_number', 'input_select', 'input_text', 'timer', 'counter', 'schedule', 'template', 'automation', 'script', 'scene',
+      'group', 'go2rtc', 'shopping_list', 'google_translate', 'radio_browser', 'met', 'hacs', 'cloud', 'mobile_app', 'tts',
+      'stt', 'conversation', 'assist_pipeline', 'wake_word', 'tod', 'workday', 'local_calendar', 'local_todo', 'derivative',
+      'utility_meter', 'statistics', 'min_max', 'threshold', 'trend', 'update', 'analytics', 'dhcp', 'ssdp', 'zeroconf',
+      'bluetooth', 'usb', 'thread', 'otbr', 'matter', 'cpuspeed', 'systemmonitor', 'uptime'] as readonly string[],
+    /** Friendly names by integration; anything not here uses Home Assistant's name for it, tidied up */
+    names: { webostv: 'Living room TV', cast: 'Google Cast', samsungtv: 'Bedroom TV', tplink: 'Kasa plugs', ecobee: 'Ecobee' } as Record<string, string>,
+  },
 } as const
 
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)

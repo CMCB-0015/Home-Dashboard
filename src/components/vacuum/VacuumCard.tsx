@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Panel } from '../irrigation/IrrigationCard'
 import { useHome } from '../../lib/useHome'
 import { VAC_GREY, doneBy, estimateRun, roomCenter } from '../../lib/vacuum'
@@ -55,7 +55,7 @@ export function VacuumCard() {
   const v = data.vacuum
   if (!v) {
     return (
-      <Card className="h-full" accent="var(--color-vacuum)" title="Vacuum" category="vacuum" placeholder>
+      <Card className="h-full" accent="var(--color-vacuum)" title="Vacuum" category="vacuum" placeholder page={{ to: '/vacuum', label: 'Map & rooms' }}>
         <div className="flex h-40 items-center justify-center"><img src={DOCK_IMG} alt="" className="h-28" /></div>
       </Card>
     )
@@ -92,8 +92,8 @@ export function VacuumCard() {
 
   return (
     <Card className="h-full" accent={d.k ? d.color : VAC_GREY} title="Vacuum" category="vacuum" style={wash}
-      headerRight={<span className="flex items-center gap-1 text-[13px] text-ink-dim">{d.header}
-        <Link to="/vacuum" aria-label="Map & rooms" className="-mr-1 flex rounded-full p-1 text-ink-faint hover:text-ink"><ChevronRight size={16} /></Link></span>}
+      headerRight={<span className="flex items-center gap-1 text-[13px] text-ink-dim">{d.header}</span>}
+      page={{ to: '/vacuum', label: 'Map & rooms' }}
       bodyClassName="@container flex flex-col gap-2.5"
       actions={actions}
       overlay={presetsOpen && !d.running ? (

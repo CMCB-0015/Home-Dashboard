@@ -356,6 +356,7 @@ export function IrrigationCard() {
 
   return (
     <Card className="h-full" accent={cfg.color} title="Irrigation" category="irrigation" style={wash} headerRight={status}
+      page={{ to: '/irrigation', label: 'Irrigation page' }}
       bodyClassName="@container flex flex-col gap-3.5 fit:gap-2.5" actions={actions} overlay={overlay}>
       {active ? (runZones && watering!.index !== undefined ? (
         // A run with several zones: one line of context, then the ring on the left

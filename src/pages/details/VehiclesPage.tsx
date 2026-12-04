@@ -99,7 +99,7 @@ export function VehiclesPage() {
   if (!data) return null
   const t = data.tesla
   return (
-    <DetailLayout title="Vehicles" color={cfg.color}
+    <DetailLayout title="Tesla" color={cfg.color}
       subtitle={t ? `${HOME.tesla.name} · updated ${relativeTime(t.updatedAt)} · the dashboard never wakes the car just to refresh` : 'Teslemetry isn’t in Home Assistant yet'}>
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,420px)_1fr]">
         <div className="flex flex-col gap-5">

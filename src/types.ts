@@ -654,6 +654,8 @@ export interface HomeState {
   launches?: LaunchEvent[]
   /** Bring! shopping lists (null = no Bring! list in Home Assistant yet) */
   shopping?: ShoppingState | null
+  /** The Connections menu's "More connections": everything without a card (1.34.0) */
+  connections?: Connection[]
   alerts: AlertItem[]
   /**
    * Where each section's data comes from:
@@ -675,4 +677,26 @@ export interface HolidaySettings {
   lights: 'few' | 'normal' | 'lots' | 'max'
   /** Light brightness, 25–100 % */
   glow: number
+}
+
+/**
+ * One row in the Connections menu's "More connections" (1.34.0): a Home Assistant
+ * integration that has no card, or one of Panel's own feeds (The Brief, Twilight, NOAA).
+ */
+export interface Connection {
+  /** ha:<integration> or feed:<name> */
+  id: string
+  name: string
+  /** Short status, e.g. Live · On · Off · Offline · No key */
+  status: string
+  /** ok = green · idle = grey · warn = amber */
+  tone: 'ok' | 'idle' | 'warn'
+  /** Dot color */
+  color: string
+  /** A TV or speaker: the quick buttons act on this media player */
+  player?: string
+  /** Whether that player is muted (the Mute button shows Unmute) */
+  muted?: boolean
+  /** Panel's other apps: opens in the pop-up */
+  app?: { kind: 'brief' | 'twilight'; url: string }
 }

@@ -25,6 +25,9 @@ export const sportsEvents = () => events
 export const sportsError = () => lastError
 
 const feedUrl = () => env('SPORTS_FEED_URL') || HOME.statusBar.sportsFeedUrl
+/** For the Connections menu: is the feed set up, and has it answered lately? */
+export const sportsFeedStatus = () => ({ configured: !!feedKey() && !!feedUrl(), lastOk, error: lastError })
+
 const feedKey = () => env('BRIEF_FEED_KEY')
 
 const str = (v: unknown, max = 120) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : typeof v === 'number' ? String(v) : null)

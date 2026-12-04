@@ -30,6 +30,9 @@ export const launchEvents = () => launches
 export const launchNotes = (): string[] => (lastError ? [lastError] : [])
 
 const feedUrl = () => env('TWILIGHT_FEED_URL') || HOME.statusBar.launchFeedUrl
+/** For the Connections menu: is the feed set up, and has it answered lately? */
+export const launchFeedStatus = () => ({ configured: !!feedKey() && !!feedUrl(), lastOk, error: lastError })
+
 const feedKey = () => env('TWILIGHT_FEED_KEY')
 
 const MIN = 60_000

@@ -248,6 +248,13 @@ export function buildMockState(): HomeState {
       { id: 'l2', vehicle: 'Falcon 9', mission: 'Transporter-16', t0: todayAt(12, 0, 3), firm: false, status: 'TBD', url: 'https://rocket-view-tracker.netlify.app/?launch=l2' },
       { id: 'l3', vehicle: 'Minotaur IV', mission: 'NROL-174', t0: todayAt(20, 0, 6), firm: true, status: 'Go', url: null },
     ],
+    connections: [
+      { id: 'ha:cast', name: 'Google Cast', status: 'Unavailable', tone: 'idle', color: '#a7b4c2' },
+      { id: 'ha:webostv', name: 'Living room TV', status: 'On', tone: 'ok', color: '#a7b4c2', player: 'media_player.lg_c5', muted: false },
+      { id: 'feed:brief', name: 'The Brief', status: 'Live', tone: 'ok', color: '#e8edf2', app: { kind: 'brief', url: 'https://rad-peony-6d6054.netlify.app' } },
+      { id: 'feed:twilight', name: 'Twilight', status: 'Live', tone: 'ok', color: '#5b6fb5', app: { kind: 'twilight', url: 'https://rocket-view-tracker.netlify.app' } },
+      { id: 'feed:tides', name: 'Tides', status: 'Live', tone: 'ok', color: '#35c2d6' },
+    ],
     shopping: {
       lists: [
         { id: 'todo.home', name: 'Home', open: 8, available: true },

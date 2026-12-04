@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Lightbulb, Power } from 'lucide-react'
+import { Lightbulb, Power } from 'lucide-react'
 import { useHome } from '../../lib/useHome'
 import { useLightActions } from '../../lib/useLightActions'
 import { useLongPress } from '../../lib/useLongPress'
@@ -40,7 +40,7 @@ export function LightsCard() {
       <Card className="h-full" accent={glow ?? 'var(--color-lights)'} title="Lights" category="lights"
         subtitle={`${inOn} in · ${outOn} out`}
         style={glow ? { backgroundImage: `linear-gradient(180deg, ${rgba(glow, 0.2)} 0%, ${rgba(glow, 0.06)} 45%, transparent 80%)` } : undefined}
-        headerRight={<Link to={cfg.path} aria-label="All lights" className="-mr-1 flex rounded-full p-1 text-ink-faint hover:text-ink"><ChevronRight size={16} /></Link>}
+        page={{ to: cfg.path, label: 'All lights' }}
         actions={
           <div className="grid w-full grid-cols-2 gap-2">
             <button onClick={() => void allOff('indoor')} disabled={!nonTimerOn} title="Turns off everything except the timer lights"

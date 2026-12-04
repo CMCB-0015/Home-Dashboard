@@ -290,6 +290,17 @@ class HomeAssistant {
       return !!e && platforms.includes(e.platform) && !e.disabled_by && (!deviceId || e.device_id === deviceId)
     })
   }
+  /** Every enabled entity, grouped by the integration it comes from (the Connections menu) */
+  byPlatform(): Map<string, HAState[]> {
+    const out = new Map<string, HAState[]>()
+    for (const s of this.states.values()) {
+      const e = this.entities.get(s.entity_id)
+      if (!e || e.disabled_by) continue
+      const list = out.get(e.platform)
+      if (list) list.push(s); else out.set(e.platform, [s])
+    }
+    return out
+  }
   /** Every enabled entity on one device */
   entitiesOnDevice(deviceId: string): HAState[] {
     return [...this.states.values()].filter((s) => { const e = this.entities.get(s.entity_id); return !!e && e.device_id === deviceId && !e.disabled_by })

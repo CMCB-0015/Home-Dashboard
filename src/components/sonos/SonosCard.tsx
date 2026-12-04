@@ -49,7 +49,7 @@ export function SonosCard() {
 
   return (
     <Card className="h-full" accent={idle ? 'var(--color-sonos)' : c} title="Sonos" category="sonos" subtitle={status}
-      style={wash} bodyClassName="relative flex flex-col gap-3">
+      page={{ to: '/sonos', label: 'Sonos page' }} style={wash} bodyClassName="relative flex flex-col gap-3">
       {/* Now playing */}
       <div className="flex min-w-0 items-center gap-3">
         <div className="shrink-0 rounded-lg transition-shadow duration-500" style={k ? { boxShadow: `0 0 22px -6px ${rgba(c, 0.85 * k)}` } : undefined}>

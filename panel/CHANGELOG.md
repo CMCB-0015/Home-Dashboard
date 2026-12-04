@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.34.0
+- **Connections menu.** The small plug after the page dots (where the Settings gear was) opens a menu that slides in from the right with everything Panel is connected to. Each row has a colored dot, the name and a status ("Live", "On", "Off", "Offline", "No key").
+  - **On the dashboard:** every card (Climate, Lights, Sonos, Tesla, Cameras, Vacuum, Irrigation, Calendar, Weather, Shopping list), each with a › to its page. Calendar, Weather and Shopping list go to page 2.
+  - **More connections:** every Home Assistant integration that has devices but no card, found automatically. Something new added in Home Assistant shows up here with no update. Also The Brief, Twilight and NOAA tides. A TV expands to **Turn off / Volume − / Volume + / Mute**; The Brief and Twilight expand to open in the pop-up.
+  - Both groups fold up. **Add a connection in Home Assistant** opens Home Assistant's integrations page in a new tab.
+  - **Settings** is the last row of the list (it scrolls with it) and opens the same Settings menu as before. The gear is gone from the header.
+- **Every card with a page now has the same small › in its header**, linking to that page: Climate, Lights, Vacuum, **Cameras** (new; the Cameras page and its "Restart eufy bridge ↗" link are reachable from the card again), **Irrigation**, **Tesla** and **Sonos**. Calendar, Weather and Shopping list have no page, so no chevron. Irrigation "Details", Sonos "Speakers & music" and Vacuum "Map & rooms" stay
+- The **Vehicles** card and page are now called **Tesla** (the only car for now; a BMW would get its own card)
+- Settings footer and System info show 1.34.0
+
 ## 1.33.0
 - Cameras: **no more false "Pictures stuck" chip.** 1.32.0 counted slow picture checks as a stuck bridge, but a healthy lookup of both cameras often takes longer than the bridge's 10-second answer limit. The chip now only appears when a camera command gets no answer at all (Stargazing turning the camera off or back on, or Home / Away). A healthy bridge answers those in 2–3 seconds. It reads "Cameras · eufy bridge not answering · tap to restart it" and clears on the next answered command (or after 30 minutes)
 - Cameras page: a **"Restart eufy bridge ↗"** link (always there) opens the bridge's page in Home Assistant in a new tab, for when you notice frozen pictures yourself

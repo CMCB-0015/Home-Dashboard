@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type React from 'react'
 import { Link } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import { useHome } from '../lib/useHome'
 import type { Category } from '../types'
 
@@ -13,6 +14,11 @@ interface CardProps {
   actions?: ReactNode
   /** Extra content in the header row, right side (e.g. a toggle) */
   headerRight?: ReactNode
+  /**
+   * The card's own page (1.34.0): every card with a page shows the same small
+   * chevron at the right end of its header, linking there. Cards don't draw their own.
+   */
+  page?: { to: string; label: string }
   title?: string
   subtitle?: string
   className?: string
@@ -34,7 +40,7 @@ interface CardProps {
 
 const HA_CATEGORIES: Category[] = ['climate', 'lights', 'sonos', 'calendar', 'list']
 
-export function Card({ accent, children, to, actions, headerRight, title, subtitle, className = '', padded = true, bodyClassName = '', category, placeholder, style, overlay }: CardProps) {
+export function Card({ accent, children, to, actions, headerRight, page, title, subtitle, className = '', padded = true, bodyClassName = '', category, placeholder, style, overlay }: CardProps) {
   const lift = overlay ? 'relative z-[2]' : ''
   const { live, data } = useHome()
   const source = category ? data?.sources?.[category] : undefined
@@ -49,7 +55,19 @@ export function Card({ accent, children, to, actions, headerRight, title, subtit
         {subtitle && <span className="truncate text-[11px] text-ink-faint">{subtitle}</span>}
         {demo && <span className="shrink-0 rounded-full border border-edge px-1.5 py-px text-[9px] font-medium uppercase tracking-wider text-ink-faint" title="Placeholder data — this service isn't connected yet">Demo</span>}
       </div>
-      {headerRight && <div className={off ? 'pointer-events-none opacity-30' : ''} aria-hidden={off || undefined}>{headerRight}</div>}
+      {(headerRight || page) && (
+        <div className="flex shrink-0 items-center">
+          {headerRight && <div className={off ? 'pointer-events-none opacity-30' : ''} aria-hidden={off || undefined}>{headerRight}</div>}
+          {/* Same chevron on every card; the page stays reachable even while the card is a placeholder.
+              44 px tap area, drawn where the old p-1 chevron sat. */}
+          {page && (
+            <Link to={page.to} aria-label={page.label}
+              className="card-chevron -my-[10px] -mr-[14px] ml-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-faint hover:text-ink">
+              <ChevronRight size={16} />
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   ) : null
 

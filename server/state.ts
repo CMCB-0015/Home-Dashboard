@@ -11,6 +11,7 @@ import { buildMockState } from '../src/data/mockData.ts'
 import { ha } from './ha.ts'
 import { getWeather, weatherStatus } from './weather.ts'
 import { getTides } from './tides.ts'
+import { connectionsState } from './connections.ts'
 import { latestRachio, rachioConfigured, rachioError, rachioNotice } from './rachio.ts'
 import { scheduledQuickRuns } from './rachioScheduled.ts'
 import { lightingState } from './lights.ts'
@@ -161,6 +162,7 @@ export function buildState(): HomeState {
     tesla,
     vacuum,
     shopping,
+    connections: haConfigured ? connectionsState() : demo.connections,
     cameras,
     guardMode: sources.cameras === 'live' ? guardMode() : demo.guardMode,
     stargazingUntil: sources.cameras === 'live' ? stargazingUntil() : demo.stargazingUntil,

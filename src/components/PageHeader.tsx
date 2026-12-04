@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useHome } from '../lib/useHome'
 import { WeatherIcon } from './WeatherIcon'
 import { skyNow } from '../lib/sky'
-import { Settings } from 'lucide-react'
-import { SettingsMenu } from './settings/SettingsMenu'
+import { Plug } from 'lucide-react'
+import { ConnectionsMenu } from './ConnectionsMenu'
 
 function useNow(intervalMs = 15_000) {
   const [now, setNow] = useState(() => new Date())
@@ -24,7 +24,7 @@ interface Props {
 
 export function PageHeader({ title, subtitle, page, onPageChange, showWeather }: Props) {
   const now = useNow()
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const { data, live } = useHome()
   const w = data?.weather
   const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, '')
@@ -40,8 +40,9 @@ export function PageHeader({ title, subtitle, page, onPageChange, showWeather }:
         </p>
       </div>
 
-      {/* Page dots, then Settings: a tiny gear in the dots' faint grey (option C, 1.28.0).
-          The dots hide on phones; the gear stays. The tap area is finger-sized but invisible. */}
+      {/* Page dots, then the Connections menu: a tiny plug in the dots' faint grey, where the
+          Settings gear sat (1.28.0's option C). Settings now lives at the bottom of that menu (1.34.0).
+          The dots hide on phones; the plug stays. The tap area is finger-sized but invisible. */}
       <div className="flex items-center pt-3">
         <div className="hidden sm:flex" role="tablist" aria-label="Pages">
           {[0, 1].map((p) => (
@@ -57,10 +58,10 @@ export function PageHeader({ title, subtitle, page, onPageChange, showWeather }:
             </button>
           ))}
         </div>
-        <button onClick={() => setSettingsOpen(true)} aria-label="Settings"
+        <button onClick={() => setMenuOpen(true)} aria-label="Connections and settings"
           className="gear-button -my-[10px] -ml-2 flex h-11 w-11 items-center justify-center rounded-full border-0 bg-transparent text-ink-faint outline-none transition-colors hover:text-ink-dim active:text-ink"
-          style={settingsOpen ? { color: 'var(--color-ink)' } : undefined}>
-          <Settings size={14} strokeWidth={2} />
+          style={menuOpen ? { color: 'var(--color-ink)' } : undefined}>
+          <Plug size={15} strokeWidth={2} />
         </button>
       </div>
 
@@ -80,7 +81,7 @@ export function PageHeader({ title, subtitle, page, onPageChange, showWeather }:
           <div className="mt-1.5 text-xs text-ink-dim">{date}</div>
         </div>
       </div>
-      {settingsOpen && <SettingsMenu onClose={() => setSettingsOpen(false)} />}
+      {menuOpen && <ConnectionsMenu onClose={() => setMenuOpen(false)} onOpenPlanner={() => onPageChange(1)} />}
     </header>
   )
 }
