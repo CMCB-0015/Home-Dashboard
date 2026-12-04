@@ -7,6 +7,8 @@ import { categories } from '../lib/categories'
 import { haUrl, nextGameLine, nextLaunchLine } from '../lib/statusItems'
 import { AppSheet } from './AppSheet'
 import { SettingsMenu } from './settings/SettingsMenu'
+import { TvsPopup } from './connections/TvsPopup'
+import { FanPopup } from './connections/FanPopup'
 import type { Category, Connection, HomeState } from '../types'
 
 // The Connections menu (1.34.0, "Panel Connections Drawer" canvas, Dec 3, 2026).
@@ -17,6 +19,7 @@ import type { Category, Connection, HomeState } from '../types'
 //   · More connections: Home Assistant integrations without a card, found on their
 //     own (server/connections.ts), plus The Brief, Twilight and NOAA tides. A TV or
 //     The Brief / Twilight expands in place to show a few quick buttons.
+//   · TVs and Bedroom fan (1.35.0) open their own pop-ups over the menu.
 //   · Settings is the last row of the list (it scrolls with it; not pinned).
 // No grey subtext, except The Brief and Twilight, which show the next game / launch
 // under their name (Connor, Dec 3).
@@ -46,12 +49,13 @@ export function ConnectionsMenu({ onClose, onOpenPlanner }: { onClose: () => voi
   const [expanded, setExpanded] = useState<string | null>(null)
   const [app, setApp] = useState<Connection['app'] | null>(null)
   const [settings, setSettings] = useState(false)
+  const [popup, setPopup] = useState<Connection['opens'] | null>(null)
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !settings && !app) onClose() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !settings && !app && !popup) onClose() }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [onClose, settings, app])
+  }, [onClose, settings, app, popup])
 
   if (!data) return null
   const more = data.connections ?? []
@@ -90,7 +94,7 @@ export function ConnectionsMenu({ onClose, onOpenPlanner }: { onClose: () => voi
             <Group title="More connections" count={more.length} open={!closed.more} onToggle={() => setClosed((c) => ({ ...c, more: !c.more }))}>
               {more.map((c, i) => <MoreRow key={c.id} c={c} first={i === 0}
                 sub={c.id === 'feed:brief' ? nextGameLine(data.sports) : c.id === 'feed:twilight' ? nextLaunchLine(data.launches) : null} open={expanded === c.id}
-                onToggle={() => setExpanded((x) => (x === c.id ? null : c.id))} onOpenApp={setApp} />)}
+                onToggle={() => setExpanded((x) => (x === c.id ? null : c.id))} onOpenApp={setApp} onOpen={setPopup} />)}
             </Group>
           )}
 
@@ -107,6 +111,8 @@ export function ConnectionsMenu({ onClose, onOpenPlanner }: { onClose: () => voi
           </button>
         </div>
       </div>
+      {popup === 'tvs' && <TvsPopup onClose={() => setPopup(null)} />}
+      {popup === 'fan' && <FanPopup onClose={() => setPopup(null)} />}
       {app && (
         <AppSheet url={app.url} title={app.kind === 'twilight' ? 'Twilight' : 'The Brief'}
           background={app.kind === 'twilight' ? '#070a1c' : undefined} onClose={() => setApp(null)} />
@@ -152,9 +158,17 @@ function RowInner({ color, name, sub, status, tone, chevron }: { color: string; 
   )
 }
 
-function MoreRow({ c, sub, first, open, onToggle, onOpenApp }:
-  { c: Connection; sub: string | null; first: boolean; open: boolean; onToggle: () => void; onOpenApp: (a: Connection['app']) => void }) {
+function MoreRow({ c, sub, first, open, onToggle, onOpenApp, onOpen }:
+  { c: Connection; sub: string | null; first: boolean; open: boolean; onToggle: () => void; onOpenApp: (a: Connection['app']) => void; onOpen: (p: Connection['opens']) => void }) {
   const { send } = useHome()
+  // TVs and the bedroom fan open their own pop-up (1.35.0)
+  if (c.opens) {
+    return (
+      <button onClick={() => onOpen(c.opens)} className={rowCls(first ? 0 : 1)}>
+        <RowInner color={c.color} name={c.name} sub={sub} status={c.status} tone={c.tone} chevron="right" />
+      </button>
+    )
+  }
   const canExpand = !!c.player || !!c.app
   const inner = <RowInner color={c.color} name={c.name} sub={sub} status={c.status} tone={c.tone} chevron={canExpand ? (open ? 'up' : 'down') : null} />
   if (!canExpand) return <div className={rowCls(first ? 0 : 1)}>{inner}</div>

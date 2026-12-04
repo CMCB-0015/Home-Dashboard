@@ -15,6 +15,7 @@ import { ha, type HAState } from './ha.ts'
 import { sportsFeedStatus } from './sports.ts'
 import { launchFeedStatus } from './launches.ts'
 import { tideFeedStatus } from './tides.ts'
+import { bedroomFanState, fanEntityIds, tvEntityIds, tvsState } from './tvs.ts'
 
 const OK = '#4fd18b'
 const GREY = '#8493a1'
@@ -46,6 +47,25 @@ function haRow(platform: string, list: HAState[]): Connection {
   return { id, name, status: 'Live', tone: 'ok', color: '#9fb0c2' }
 }
 
+/** One row for both TVs: opens the TVs pop-up */
+function tvsRow(): Connection {
+  const tvs = tvsState()
+  const on = tvs.filter((t) => t.state === 'on').length
+  const offline = tvs.filter((t) => t.state === 'offline').length
+  const status = on ? `${on} on` : offline === tvs.length ? 'Offline' : 'Off'
+  return { id: 'tvs', name: 'TVs', status, tone: on ? 'ok' : offline === tvs.length ? 'warn' : 'idle', color: DOT_TV, opens: 'tvs' }
+}
+
+/** The bedroom fan: opens its pop-up */
+function fanRow(): Connection | null {
+  const f = bedroomFanState()
+  if (!f) return null
+  const fanOn = !!f.fan?.on, lightOn = !!f.light?.on
+  const up = !!(f.fan?.available || f.light?.available)
+  const status = !up ? 'Offline' : fanOn && lightOn ? 'On' : fanOn ? 'Fan on' : lightOn ? 'Light on' : 'Off'
+  return { id: 'fan', name: f.name, status, tone: !up ? 'warn' : fanOn || lightOn ? 'ok' : 'idle', color: '#35c2d6', opens: 'fan' }
+}
+
 function feedRow(id: string, name: string, color: string, s: { configured: boolean; lastOk: string | null; error: string | null }, app?: Connection['app']): Connection {
   if (!s.configured) return { id, name, status: 'No key', tone: 'warn', color }
   if (s.lastOk && !s.error) return { id, name, status: 'Live', tone: 'ok', color, app }
@@ -55,10 +75,18 @@ function feedRow(id: string, name: string, color: string, s: { configured: boole
 export function connectionsState(): Connection[] {
   const rows: Connection[] = []
   if (ha.status === 'connected') {
-    for (const [platform, list] of ha.byPlatform()) {
+    // The TVs and the bedroom fan have rows of their own (1.35.0); an integration left
+    // with nothing else (webOS, Google Cast with just the Frame, HubSpace) isn't listed
+    const own = new Set([...tvEntityIds(), ...fanEntityIds()])
+    for (const [platform, all] of ha.byPlatform()) {
       if (skip.has(platform)) continue
+      const list = all.filter((s) => !own.has(s.entity_id))
+      if (!list.length || (list.length < all.length && !list.some((s) => /^(media_player|light|fan|switch|climate|cover|lock)\./.test(s.entity_id)))) continue
       rows.push(haRow(platform, list))
     }
+    rows.push(tvsRow())
+    const fan = fanRow()
+    if (fan) rows.push(fan)
     rows.sort((a, b) => a.name.localeCompare(b.name))
   }
   const brief = HOME.statusBar.briefUrl

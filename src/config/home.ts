@@ -203,8 +203,27 @@ export const HOME = {
       'utility_meter', 'statistics', 'min_max', 'threshold', 'trend', 'update', 'analytics', 'dhcp', 'ssdp', 'zeroconf',
       'bluetooth', 'usb', 'thread', 'otbr', 'matter', 'cpuspeed', 'systemmonitor', 'uptime'] as readonly string[],
     /** Friendly names by integration; anything not here uses Home Assistant's name for it, tidied up */
-    names: { webostv: 'Living room TV', cast: 'Google Cast', samsungtv: 'Bedroom TV', tplink: 'Kasa plugs', ecobee: 'Ecobee' } as Record<string, string>,
+    names: { webostv: 'Living room TV', cast: 'Google Cast', samsungtv: 'Bedroom TV', tplink: 'Kasa plugs', ecobee: 'Ecobee', hubspace: 'HubSpace' } as Record<string, string>,
   },
+  /**
+   * The TVs pop-up (1.35.0): one "TVs" row in the Connections menu opens both TVs side
+   * by side with Power (off only), Volume −/+ and Mute. Each TV is the media player from
+   * the first integration in `platforms` that has one matching `match` (by name; empty =
+   * that integration's only player). `unavailableIsOff`: the Frame is in Home Assistant
+   * through Google Cast only, which says Unavailable when the TV is off, so Unavailable
+   * is shown as "TV Off" (Connor, Dec 4, 2026; use the same rule in any future automation).
+   * The LG's webOS connection reports Off properly, so Unavailable there = "Not connected".
+   */
+  tvs: [
+    { id: 'lg', room: 'Living room', name: 'LG C5', platforms: ['webostv'], match: '', image: '/images/tv-lg-c5.png', ratio: '449 / 255', unavailableIsOff: false },
+    { id: 'frame', room: 'Bedroom', name: 'Samsung The Frame', platforms: ['samsungtv', 'cast'], match: 'Frame', image: '/images/tv-samsung-frame.png', ratio: '448 / 258', unavailableIsOff: true },
+  ] as readonly { id: string; room: string; name: string; platforms: readonly string[]; match: string; image: string; ratio: string; unavailableIsOff: boolean }[],
+  /**
+   * The master bedroom ceiling fan + light (HubSpace, 1.35.0), by EXACT id. Its own row in
+   * the Connections menu opens a pop-up laid out like the HubSpace app. No card. The light
+   * is left out of the Lights card / page, "All off" and "All indoor off".
+   */
+  bedroomFan: { fan: 'fan.bedroom_ceiling_fan', light: 'light.bedroom_ceiling_fan', name: 'Bedroom fan', room: 'Master bedroom' },
 } as const
 
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)

@@ -76,7 +76,9 @@ function toOutlet(o: { id: string; name: string }, s: HAState): Light {
 
 /** Every light in Home Assistant, as the dashboard sees it. */
 function allLights(): { lights: Light[]; singles: { id: string; name: string }[]; everything: { id: string; name: string }[]; notes: string[] } {
-  const states = ha.all('light')
+  // The bedroom fan's light (HubSpace, 1.35.0) lives in its own pop-up: never on the
+  // Lights card or page, never in All off / All indoor off
+  const states = ha.all('light').filter((s) => s.entity_id !== HOME.bedroomFan.light)
   const notes: string[] = []
   const singles = states.filter((s) => !isGroup(s)).map((s) => ({ id: s.entity_id, name: ha.name(s) }))
   const everything = states.map((s) => ({ id: s.entity_id, name: ha.name(s) }))

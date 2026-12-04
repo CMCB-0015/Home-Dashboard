@@ -656,6 +656,10 @@ export interface HomeState {
   shopping?: ShoppingState | null
   /** The Connections menu's "More connections": everything without a card (1.34.0) */
   connections?: Connection[]
+  /** The TVs pop-up (1.35.0) */
+  tvs?: TvState[]
+  /** The bedroom fan pop-up (1.35.0); null = not in Home Assistant */
+  bedroomFan?: BedroomFan | null
   alerts: AlertItem[]
   /**
    * Where each section's data comes from:
@@ -699,4 +703,31 @@ export interface Connection {
   muted?: boolean
   /** Panel's other apps: opens in the pop-up */
   app?: { kind: 'brief' | 'twilight'; url: string }
+  /** Opens one of Panel's own pop-ups instead of expanding (1.35.0) */
+  opens?: 'tvs' | 'fan'
+}
+
+/** One TV in the TVs pop-up (1.35.0) */
+export interface TvState {
+  id: string
+  room: string
+  name: string
+  image: string
+  /** Image aspect ratio, e.g. "449 / 255" */
+  ratio: string
+  /** offline = Home Assistant can't reach it (never just because it's off) */
+  state: 'on' | 'off' | 'offline'
+  /** What's on, e.g. Netflix (only while on, when the TV reports it) */
+  app?: string | null
+  muted?: boolean
+  /** Why it's offline (setup problem), for the console / setup check */
+  reason?: string
+}
+
+/** The master bedroom ceiling fan + light (HubSpace, 1.35.0) */
+export interface BedroomFan {
+  name: string
+  room: string
+  light: { on: boolean; available: boolean; brightness: number; kelvin: number | null; minK: number | null; maxK: number | null } | null
+  fan: { on: boolean; available: boolean; percentage: number; speeds: number; breeze: string | null; preset: string | null } | null
 }

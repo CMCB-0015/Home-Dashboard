@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.35.0
+- **TVs window.** The two TV rows in the Connections menu are now one **TVs** row (status "1 on", "Off"…) that opens a window with both TVs side by side: the **LG C5 in the living room** and **Samsung The Frame in the bedroom**, each with its picture, a status under it and the same four buttons: **Power, Vol −, Vol +, Mute**.
+  - Status: **On | Netflix** (the app, when the TV reports one), **TV Off**, or **Not connected** (only when Home Assistant has lost the TV). The screen in the picture goes dark when the TV is off; a TV that's not connected is greyed out.
+  - **Power turns a TV off** (off only for now), so it's dimmed while the TV is off; volume and mute are dimmed too. Mute turns amber and reads **Unmute** while muted.
+  - **The Frame shows "TV Off" when Home Assistant says Unavailable.** It's connected through Google Cast only, which reports Unavailable whenever the TV is off. (The LG's webOS connection reports Off properly, so for the LG Unavailable means Not connected.)
+- **Bedroom fan (HubSpace).** A **Bedroom fan** row in the Connections menu opens a window laid out like the HubSpace app: MASTER BEDROOM; the fan icon (turns while the fan runs, glows in the light's color while it's on) with one switch for fan and light together; **Brightness** slider and light switch; **white-temperature dots** from the light's own range; **fan speed** buttons and fan switch; **Comfort Breeze** (only while the fan runs, and only if the fan offers it). No card. The fan's light isn't on the Lights card or page and **All off / All indoor off never touch it**.
+- Settings footer and System info show 1.35.0; System info lists HubSpace
+
 ## 1.34.1
 - **The Connections menu button moved beside the page title** ("Home" / "Today & this week"), with a sidebar icon like the Claude app's. **The menu now slides in from the left.** Nothing is left after the page dots.
 - **The Brief and Twilight show what's next** under their name in the menu: the next game or race ("Suns vs. Portland · Fri 7:00 PM · ESPN") and the next launch ("Falcon 9 · Starlink · Sat 6:42 PM"). Nothing shows when there's nothing coming up. Every other row stays a single line

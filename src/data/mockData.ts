@@ -249,12 +249,21 @@ export function buildMockState(): HomeState {
       { id: 'l3', vehicle: 'Minotaur IV', mission: 'NROL-174', t0: todayAt(20, 0, 6), firm: true, status: 'Go', url: null },
     ],
     connections: [
-      { id: 'ha:cast', name: 'Google Cast', status: 'Unavailable', tone: 'idle', color: '#a7b4c2' },
-      { id: 'ha:webostv', name: 'Living room TV', status: 'On', tone: 'ok', color: '#a7b4c2', player: 'media_player.lg_c5', muted: false },
+      { id: 'fan', name: 'Bedroom fan', status: 'Light on', tone: 'ok', color: '#35c2d6', opens: 'fan' },
+      { id: 'tvs', name: 'TVs', status: '1 on', tone: 'ok', color: '#a7b4c2', opens: 'tvs' },
       { id: 'feed:brief', name: 'The Brief', status: 'Live', tone: 'ok', color: '#e8edf2', app: { kind: 'brief', url: 'https://rad-peony-6d6054.netlify.app' } },
       { id: 'feed:twilight', name: 'Twilight', status: 'Live', tone: 'ok', color: '#5b6fb5', app: { kind: 'twilight', url: 'https://rocket-view-tracker.netlify.app' } },
       { id: 'feed:tides', name: 'Tides', status: 'Live', tone: 'ok', color: '#35c2d6' },
     ],
+    tvs: [
+      { id: 'lg', room: 'Living room', name: 'LG C5', image: '/images/tv-lg-c5.png', ratio: '449 / 255', state: 'on', app: 'Netflix', muted: false },
+      { id: 'frame', room: 'Bedroom', name: 'Samsung The Frame', image: '/images/tv-samsung-frame.png', ratio: '448 / 258', state: 'off' },
+    ],
+    bedroomFan: {
+      name: 'Bedroom fan', room: 'Master bedroom',
+      light: { on: true, available: true, brightness: 100, kelvin: 3000, minK: 2700, maxK: 5000 },
+      fan: { on: false, available: true, percentage: 67, speeds: 3, breeze: 'comfort-breeze', preset: null },
+    },
     shopping: {
       lists: [
         { id: 'todo.home', name: 'Home', open: 8, available: true },

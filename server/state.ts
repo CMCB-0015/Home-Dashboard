@@ -12,6 +12,7 @@ import { ha } from './ha.ts'
 import { getWeather, weatherStatus } from './weather.ts'
 import { getTides } from './tides.ts'
 import { connectionsState } from './connections.ts'
+import { bedroomFanState, tvsState } from './tvs.ts'
 import { latestRachio, rachioConfigured, rachioError, rachioNotice } from './rachio.ts'
 import { scheduledQuickRuns } from './rachioScheduled.ts'
 import { lightingState } from './lights.ts'
@@ -163,6 +164,8 @@ export function buildState(): HomeState {
     vacuum,
     shopping,
     connections: haConfigured ? connectionsState() : demo.connections,
+    tvs: haConfigured ? (haUp ? tvsState() : []) : demo.tvs,
+    bedroomFan: haConfigured ? (haUp ? bedroomFanState() : null) : demo.bedroomFan,
     cameras,
     guardMode: sources.cameras === 'live' ? guardMode() : demo.guardMode,
     stargazingUntil: sources.cameras === 'live' ? stargazingUntil() : demo.stargazingUntil,
