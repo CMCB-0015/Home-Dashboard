@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.34.1
+- **The Connections menu button moved beside the page title** ("Home" / "Today & this week"), with a sidebar icon like the Claude app's. **The menu now slides in from the left.** Nothing is left after the page dots.
+- **The Brief and Twilight show what's next** under their name in the menu: the next game or race ("Suns vs. Portland · Fri 7:00 PM · ESPN") and the next launch ("Falcon 9 · Starlink · Sat 6:42 PM"). Nothing shows when there's nothing coming up. Every other row stays a single line
+- Settings footer and System info show 1.34.1
+
 ## 1.34.0
 - **Connections menu.** The small plug after the page dots (where the Settings gear was) opens a menu that slides in from the right with everything Panel is connected to. Each row has a colored dot, the name and a status ("Live", "On", "Off", "Offline", "No key").
   - **On the dashboard:** every card (Climate, Lights, Sonos, Tesla, Cameras, Vacuum, Irrigation, Calendar, Weather, Shopping list), each with a › to its page. Calendar, Weather and Shopping list go to page 2.

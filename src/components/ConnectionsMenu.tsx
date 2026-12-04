@@ -4,20 +4,22 @@ import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Plus, Settings, X } from 'lucide-react'
 import { useHome } from '../lib/useHome'
 import { categories } from '../lib/categories'
-import { haUrl } from '../lib/statusItems'
+import { haUrl, nextGameLine, nextLaunchLine } from '../lib/statusItems'
 import { AppSheet } from './AppSheet'
 import { SettingsMenu } from './settings/SettingsMenu'
 import type { Category, Connection, HomeState } from '../types'
 
 // The Connections menu (1.34.0, "Panel Connections Drawer" canvas, Dec 3, 2026).
-// The plug in the page header opens it; it slides in from the right like Settings.
+// The menu button beside the page title opens it; it slides in from the left (1.34.1;
+// 1.34.0 had a plug after the page dots and the menu came in from the right).
 //   · On the dashboard: every card, with a › to its page (Calendar, Weather and
 //     Shopping list live on page 2, so they go there).
 //   · More connections: Home Assistant integrations without a card, found on their
 //     own (server/connections.ts), plus The Brief, Twilight and NOAA tides. A TV or
 //     The Brief / Twilight expands in place to show a few quick buttons.
 //   · Settings is the last row of the list (it scrolls with it; not pinned).
-// No grey subtext anywhere: name, colored dot and status only (Connor, Dec 3).
+// No grey subtext, except The Brief and Twilight, which show the next game / launch
+// under their name (Connor, Dec 3).
 
 const OK = '#4fd18b'
 const AMBER = '#f2c14e'
@@ -61,7 +63,7 @@ export function ConnectionsMenu({ onClose, onOpenPlanner }: { onClose: () => voi
     <>
       <div className="sheet-backdrop fixed inset-0 z-40 bg-[rgba(4,6,9,0.55)]" onClick={onClose} aria-hidden />
       <div role="dialog" aria-modal aria-label="Connections"
-        className="settings-in fixed inset-y-0 right-0 z-40 flex w-[min(440px,100vw)] flex-col border-l border-edge bg-[#12181e] shadow-[-16px_0_40px_rgba(0,0,0,0.45)]">
+        className="connections-in fixed inset-y-0 left-0 z-40 flex w-[min(440px,100vw)] flex-col border-r border-edge bg-[#12181e] shadow-[16px_0_40px_rgba(0,0,0,0.45)]">
         <div className="flex items-center justify-between px-6 pb-4 pt-6">
           <h2 className="font-display text-[22px] font-semibold">Connections</h2>
           <button onClick={onClose} aria-label="Close connections"
@@ -86,7 +88,8 @@ export function ConnectionsMenu({ onClose, onOpenPlanner }: { onClose: () => voi
 
           {more.length > 0 && (
             <Group title="More connections" count={more.length} open={!closed.more} onToggle={() => setClosed((c) => ({ ...c, more: !c.more }))}>
-              {more.map((c, i) => <MoreRow key={c.id} c={c} first={i === 0} open={expanded === c.id}
+              {more.map((c, i) => <MoreRow key={c.id} c={c} first={i === 0}
+                sub={c.id === 'feed:brief' ? nextGameLine(data.sports) : c.id === 'feed:twilight' ? nextLaunchLine(data.launches) : null} open={expanded === c.id}
                 onToggle={() => setExpanded((x) => (x === c.id ? null : c.id))} onOpenApp={setApp} />)}
             </Group>
           )}
@@ -129,12 +132,15 @@ function Group({ title, count, open, onToggle, children }: { title: string; coun
   )
 }
 
-function RowInner({ color, name, status, tone, chevron }: { color: string; name: string; status: string; tone: keyof typeof TONE; chevron: 'right' | 'down' | 'up' | null }) {
+function RowInner({ color, name, sub, status, tone, chevron }: { color: string; name: string; sub?: string | null; status: string; tone: keyof typeof TONE; chevron: 'right' | 'down' | 'up' | null }) {
   const c = TONE[tone]
   return (
     <>
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}` }} aria-hidden />
-      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{name}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
+        <span className="truncate text-[15px] font-medium">{name}</span>
+        {sub && <span className="truncate text-xs text-ink-dim">{sub}</span>}
+      </span>
       <span className="flex shrink-0 items-center gap-1.5 text-xs" style={{ color: c }}>
         <span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} aria-hidden />{status}
       </span>
@@ -146,11 +152,11 @@ function RowInner({ color, name, status, tone, chevron }: { color: string; name:
   )
 }
 
-function MoreRow({ c, first, open, onToggle, onOpenApp }:
-  { c: Connection; first: boolean; open: boolean; onToggle: () => void; onOpenApp: (a: Connection['app']) => void }) {
+function MoreRow({ c, sub, first, open, onToggle, onOpenApp }:
+  { c: Connection; sub: string | null; first: boolean; open: boolean; onToggle: () => void; onOpenApp: (a: Connection['app']) => void }) {
   const { send } = useHome()
   const canExpand = !!c.player || !!c.app
-  const inner = <RowInner color={c.color} name={c.name} status={c.status} tone={c.tone} chevron={canExpand ? (open ? 'up' : 'down') : null} />
+  const inner = <RowInner color={c.color} name={c.name} sub={sub} status={c.status} tone={c.tone} chevron={canExpand ? (open ? 'up' : 'down') : null} />
   if (!canExpand) return <div className={rowCls(first ? 0 : 1)}>{inner}</div>
   const cmd = (action: string) => { void send('connections/command', { player: c.player, action }) }
   const btn = 'flex min-h-11 items-center rounded-[10px] border border-edge bg-surface px-3.5 text-[13px] text-ink hover:bg-[#232c35]'

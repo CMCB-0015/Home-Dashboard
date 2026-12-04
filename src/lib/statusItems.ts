@@ -175,3 +175,38 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
 
   return [...alerts, ...quick, ...vac, ...timed.map((t) => t.item)]
 }
+
+/** "Today" · "Tomorrow" · "Fri" (this week) · "Dec 12" (further out) */
+function whenDay(t: number, now: Date): string {
+  if (t < startOfDay(now, 1)) return 'Today'
+  if (t < startOfDay(now, 2)) return 'Tomorrow'
+  if (t < startOfDay(now, 7)) return weekday(t)
+  return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+/** The Connections menu's line under The Brief (1.34.1): the next game or race, e.g. "Suns vs. Portland · Fri 7:00 PM · ESPN" */
+export function nextGameLine(games: SportsEvent[] | undefined, now = new Date()): string | null {
+  const nowMs = now.getTime()
+  const next = (games ?? [])
+    .map((g) => ({ g, start: Date.parse(g.start) }))
+    .filter(({ g, start }) => !Number.isNaN(start) && (g.end ? Date.parse(g.end) : start + (DEFAULT_LENGTH[g.kind] ?? 3 * HOUR)) > nowMs)
+    .sort((a, b) => a.start - b.start)[0]
+  if (!next) return null
+  const { g, start } = next
+  const when = start <= nowMs ? 'Live' : `${whenDay(start, now)} ${time(start)}`
+  return [g.title, when, g.channel && g.kind !== 'f1' ? g.channel : null].filter(Boolean).join(' · ')
+}
+
+/** The line under Twilight (1.34.1): the next launch, e.g. "Falcon 9 · Starlink · Sat 6:42 PM" */
+export function nextLaunchLine(launches: LaunchEvent[] | undefined, now = new Date()): string | null {
+  const nowMs = now.getTime()
+  const next = (launches ?? [])
+    .map((l) => ({ l, t0: Date.parse(l.t0) }))
+    .filter(({ l, t0 }) => !Number.isNaN(t0) && (l.firm ? t0 + HOUR : startOfDay(new Date(t0), 1)) > nowMs)
+    .sort((a, b) => a.t0 - b.t0)[0]
+  if (!next) return null
+  const { l, t0 } = next
+  return l.firm
+    ? [l.vehicle, l.mission, `${whenDay(t0, now)} ${time(t0)}`].filter(Boolean).join(' · ')
+    : [l.vehicle, l.mission, whenDay(t0, now), 'time TBD'].filter(Boolean).join(' · ')
+}
