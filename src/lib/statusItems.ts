@@ -37,6 +37,12 @@ export interface StatusItem {
   external?: string
   /** Range chip: Home Assistant lost the range while it was on ("last seen on") */
   lost?: boolean
+  /**
+   * Swipe-to-dismiss key (1.37.0): "<id>|<fingerprint>". The fingerprint is what brings a
+   * dismissed chip back when it changes: calendar start + title, game start, launch T-0 +
+   * firm/TBD, alert/motion firing time, quick run / vacuum time + state. None on the range chip.
+   */
+  key?: string
 }
 
 const HOUR = 3_600_000
@@ -94,7 +100,7 @@ export function rangeItem(r: HomeState['range']): StatusItem | null {
   return { id: 'range', kind: 'range', text }
 }
 
-export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sports' | 'launches'> & Partial<Pick<HomeState, 'irrigation' | 'vacuum' | 'range'>>, now = new Date()): StatusItem[] {
+export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sports' | 'launches'> & Partial<Pick<HomeState, 'irrigation' | 'vacuum' | 'range' | 'dismissedChips'>>, now = new Date(), alsoHidden?: ReadonlySet<string>): StatusItem[] {
   const nowMs = now.getTime()
   const today = startOfDay(now), tomorrow = startOfDay(now, 1), dayAfter = startOfDay(now, 2), bigLimit = startOfDay(now, 4)
 
@@ -105,9 +111,9 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
       // Camera motion: its own camera-colored chip, not an amber alert. Tap = that camera's live view.
       ? (/ detected at /.test(a.message)
         // Overnight motion (10 PM–6 AM) stays until 9 AM: "Garage · Pet detected at 2:43 AM last night"
-        ? { id: `alert-${a.id}`, kind: 'motion', label: a.deviceName, text: a.message, category: a.category, href: liveLink(a.id) }
-        : { id: `alert-${a.id}`, kind: 'motion', text: `${a.message} · ${a.deviceName}`, detail: 'just now', category: a.category, href: liveLink(a.id) })
-      : { id: `alert-${a.id}`, kind: 'alert', text: `${a.deviceName} · ${a.message}`, category: a.category, external: a.link ? haUrl(a.link) : undefined })
+        ? { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'motion', label: a.deviceName, text: a.message, category: a.category, href: liveLink(a.id) }
+        : { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'motion', text: `${a.message} · ${a.deviceName}`, detail: 'just now', category: a.category, href: liveLink(a.id) })
+      : { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'alert', text: `${a.deviceName} · ${a.message}`, category: a.category, external: a.link ? haUrl(a.link) : undefined })
 
   alerts.sort((a, b) => Number(b.kind === 'motion') - Number(a.kind === 'motion'))
 
@@ -127,7 +133,7 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
     timed.push({
       at: e.allDay ? Math.max(start, today) : start,
       item: {
-        id: `cal-${e.id}`, kind: 'calendar',
+        id: `cal-${e.id}`, key: `cal-${e.id}|${e.start}|${e.title}`, kind: 'calendar',
         label: isTomorrow ? 'Tomorrow' : happening ? 'Now' : undefined,
         text: e.title,
         detail: e.allDay ? (isTomorrow ? 'All day' : 'Today') : happening ? `until ${time(end)}` : range(start, Number.isNaN(parsedEnd) ? null : parsedEnd),
@@ -148,7 +154,7 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
     timed.push({
       at: start,
       item: {
-        id: `sport-${g.id}`, kind: 'sports', label, text: g.title, href: g.link ?? null,
+        id: `sport-${g.id}`, key: `sport-${g.id}|${g.start}`, kind: 'sports', label, text: g.title, href: g.link ?? null,
         detail: [live ? null : time(start), showChannel ? g.channel : null].filter(Boolean).join(' · ') || undefined,
       },
     })
@@ -165,7 +171,7 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
     const text = l.firm
       ? [l.vehicle, l.mission, `${day} ${time(t0)}`].filter(Boolean).join(' · ')
       : `${l.vehicle} · ${day} · time TBD`
-    timed.push({ at: t0, item: { id: `launch-${l.id}`, kind: 'launch', text, href: l.url ?? HOME.statusBar.twilightUrl } })
+    timed.push({ at: t0, item: { id: `launch-${l.id}`, key: `launch-${l.id}|${l.t0}|${l.firm ? 'firm' : 'tbd'}`, kind: 'launch', text, href: l.url ?? HOME.statusBar.twilightUrl } })
   }
 
   timed.sort((a, b) => a.at - b.at)
@@ -176,10 +182,10 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
     const at = Date.parse(q.at), mins = Math.round((at - nowMs) / 60_000)
     const what = runLabel(q)
     const href = `/irrigation?scheduled=${encodeURIComponent(q.id)}`
-    if (q.state === 'missed') return { id: `quick-${q.id}`, kind: 'quickrun', label: 'Quick run missed', text: q.reason ?? what, detail: 'Run now?', href, warn: true }
-    if (q.state === 'waiting') return { id: `quick-${q.id}`, kind: 'quickrun', label: 'Quick run waiting', text: q.reason ? `${q.reason} · starts after` : what, href, warn: true }
-    if (mins <= 60) return { id: `quick-${q.id}`, kind: 'quickrun', label: mins <= 0 ? 'Quick run starting' : `Quick run in ${mins} min`, text: what, href }
-    return { id: `quick-${q.id}`, kind: 'quickrun', label: 'Quick run scheduled', text: what, detail: whenLabel(at, nowMs), href }
+    if (q.state === 'missed') return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: 'Quick run missed', text: q.reason ?? what, detail: 'Run now?', href, warn: true }
+    if (q.state === 'waiting') return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: 'Quick run waiting', text: q.reason ? `${q.reason} · starts after` : what, href, warn: true }
+    if (mins <= 60) return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: mins <= 0 ? 'Quick run starting' : `Quick run in ${mins} min`, text: what, href }
+    return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: 'Quick run scheduled', text: what, detail: whenLabel(at, nowMs), href }
   })
 
   // Scheduled vacuum cleans (kept by Panel): "Vacuum scheduled · Bedrooms · Wed 10:00 AM", "Vacuum in 4 min",
@@ -187,14 +193,18 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
   const vac: StatusItem[] = (data.vacuum?.scheduled ?? []).map((q) => {
     const at = Date.parse(q.at), mins = Math.round((at - nowMs) / 60_000)
     const href = `/vacuum?scheduled=${encodeURIComponent(q.id)}`
-    if (q.state === 'skipped') return { id: `vac-${q.id}`, kind: 'vacrun', label: 'Vacuum skipped', text: q.reason ?? q.name, detail: 'Run now?', href, warn: true }
-    if (q.state === 'missed') return { id: `vac-${q.id}`, kind: 'vacrun', label: 'Vacuum missed', text: q.reason ?? q.name, detail: 'Run now?', href, warn: true }
-    if (mins <= 60) return { id: `vac-${q.id}`, kind: 'vacrun', label: mins <= 0 ? 'Vacuum starting' : `Vacuum in ${mins} min`, text: q.name, href }
-    return { id: `vac-${q.id}`, kind: 'vacrun', label: 'Vacuum scheduled', text: q.name, detail: whenLabel(at, nowMs), href }
+    if (q.state === 'skipped') return { id: `vac-${q.id}`, key: `vac-${q.id}|${q.at}|${q.state}`, kind: 'vacrun', label: 'Vacuum skipped', text: q.reason ?? q.name, detail: 'Run now?', href, warn: true }
+    if (q.state === 'missed') return { id: `vac-${q.id}`, key: `vac-${q.id}|${q.at}|${q.state}`, kind: 'vacrun', label: 'Vacuum missed', text: q.reason ?? q.name, detail: 'Run now?', href, warn: true }
+    if (mins <= 60) return { id: `vac-${q.id}`, key: `vac-${q.id}|${q.at}|${q.state}`, kind: 'vacrun', label: mins <= 0 ? 'Vacuum starting' : `Vacuum in ${mins} min`, text: q.name, href }
+    return { id: `vac-${q.id}`, key: `vac-${q.id}|${q.at}|${q.state}`, kind: 'vacrun', label: 'Vacuum scheduled', text: q.name, detail: whenLabel(at, nowMs), href }
   })
 
   const rangeChip = rangeItem(data.range)
-  return [...(rangeChip ? [rangeChip] : []), ...alerts, ...quick, ...vac, ...timed.map((t) => t.item)]
+  // Swiped-away chips stay hidden (everywhere, the screensaver too) until their fingerprint changes.
+  // `alsoHidden`: this screen's dismissals not yet echoed back by the server. Never the range chip.
+  const hidden = new Set(data.dismissedChips ?? [])
+  const shown = (i: StatusItem) => !i.key || (!hidden.has(i.key) && !alsoHidden?.has(i.key))
+  return [...(rangeChip ? [rangeChip] : []), ...[...alerts, ...quick, ...vac, ...timed.map((t) => t.item)].filter(shown)]
 }
 
 /** "Today" · "Tomorrow" · "Fri" (this week) · "Dec 12" (further out) */

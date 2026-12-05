@@ -656,6 +656,8 @@ export interface HomeState {
   shopping?: ShoppingState | null
   /** The Connections menu's "More connections": everything without a card (1.34.0) */
   connections?: Connection[]
+  /** Status chips swiped away (1.37.0): "<chip id>|<fingerprint>" keys, see statusItems.ts */
+  dismissedChips?: string[]
   /** The TVs pop-up (1.35.0) */
   tvs?: TvState[]
   /** The bedroom fan pop-up (1.35.0); null = not in Home Assistant */

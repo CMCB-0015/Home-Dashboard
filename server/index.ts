@@ -31,6 +31,7 @@
 //   GET/POST /api/vacuum/timing       learned run / room times: list, remove one, put it back
 
 import { connectionsCommand } from './connections.ts'
+import { dismissChip } from './dismiss.ts'
 import { fanCommand, tvCommand } from './tvs.ts'
 import { rangeCommand } from './range.ts'
 import http from 'node:http'
@@ -207,6 +208,7 @@ const routes: Record<string, Handler> = {
   '/api/cameras/live/poll': async (req) => ok(await livePoll(new URL(req.url).searchParams.get('id') ?? '')),
   '/api/cameras/live/stop': act(async (b) => liveStop(b)),
   '/api/connections/command': act((b) => connectionsCommand(b)),
+  '/api/status/dismiss': act(async (b) => { await dismissChip(b); changed() }),
   '/api/tvs/command': act((b) => tvCommand(b)),
   '/api/fan/command': act((b) => fanCommand(b)),
   '/api/range/command': act((b) => rangeCommand(b)),

@@ -18,6 +18,10 @@ phones or computer (home Wi-Fi only) and bookmark it.
 
 Click **Save**, then **Restart** the app after changing settings.
 
+## Hiding a status chip (1.37.0)
+
+Swipe a chip in the status bar **up** to hide it; **Undo** shows for about 4 seconds. Hidden chips stay hidden everywhere (the screensaver too) until the item changes (new time, a launch slip, an alert that fires again), then they come back. The range chip can't be hidden. The list is kept on the Lenovo (`/data`, key `status-dismissed`) and forgets entries after 3 weeks.
+
 ## Connections menu (1.34.0)
 
 The menu button beside the page title (a sidebar icon) opens a menu from the left listing every connection: **On the dashboard** (each card, with a › to its page; Calendar, Weather and Shopping list go to page 2) and **More connections** (every Home Assistant integration that has devices but no card, found automatically, plus The Brief and Twilight, each showing the next game or launch under its name, and NOAA tides). A TV row expands to Turn off / Volume / Mute; The Brief and Twilight open in the pop-up. Names come from Home Assistant; friendlier ones, and integrations to leave out, are set in `src/config/home.ts` (`HOME.connections`). **Add a connection in Home Assistant** opens Home Assistant's integrations page. **Settings** is the last row.

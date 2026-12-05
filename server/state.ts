@@ -12,6 +12,7 @@ import { ha } from './ha.ts'
 import { getWeather, weatherStatus } from './weather.ts'
 import { getTides } from './tides.ts'
 import { connectionsState } from './connections.ts'
+import { dismissedChips } from './dismiss.ts'
 import { bedroomFanState, tvsState } from './tvs.ts'
 import { rangeState, rangeWhileDisconnected } from './range.ts'
 import { latestRachio, rachioConfigured, rachioError, rachioNotice } from './rachio.ts'
@@ -165,6 +166,7 @@ export function buildState(): HomeState {
     vacuum,
     shopping,
     connections: haConfigured ? connectionsState() : demo.connections,
+    dismissedChips: dismissedChips(),
     tvs: haConfigured ? (haUp ? tvsState() : []) : demo.tvs,
     bedroomFan: haConfigured ? (haUp ? bedroomFanState() : null) : demo.bedroomFan,
     // Home Assistant down while the range was on: the chip keeps saying "last seen on"

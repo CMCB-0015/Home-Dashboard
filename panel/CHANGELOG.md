@@ -1,8 +1,11 @@
 # Changelog
 
-## 1.36.1
+## 1.37.0
+- **Swipe a status chip up to hide it.** Drag any chip upward (or flick it) and it lifts, fades and the others slide over. Sideways drags still scroll the bar, and a tap still opens the chip. A small **Hidden · Undo** note shows for about 4 seconds; that's the only way to bring one back on purpose.
+  - A hidden chip stays hidden on every screen, the screensaver included, and through restarts. **It comes back by itself when the item changes:** a calendar event's time or title, a game's start time, a launch's T-0 (or TBD becoming firm), a device alert or motion that clears and fires again, a quick run or vacuum run's time or state.
+  - **The range chip can't be hidden**; it stays first while the oven or cooktop is on.
 - **Connections menu:** **Google Cast** is no longer listed (it only duplicated the TVs; the Frame still works in the TVs window through it) and **Marketplace** is gone (Home Assistant's built-in community store, not a real connection). Any integration that only offers update checks is left out too
-- Settings footer and System info show 1.36.1
+- Settings footer and System info show 1.37.0
 
 ## 1.36.0
 - **GE Profile range.** Your range (through the GE Home / SmartHQ connection in Home Assistant) now has a **Range** row in the Connections menu ("On", "Oven on", "Cooktop on", "Off", "Offline") that opens the **Range window**. No card on the dashboard.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import { Link } from 'react-router-dom'
 import { useHome } from '../lib/useHome'
@@ -58,9 +58,38 @@ function useNow() {
  * sideways when there are more chips than fit. Replaces the old activity strip.
  */
 export function StatusBar({ onOpenPlanner }: { onOpenPlanner: () => void }) {
-  const { data } = useHome()
+  const { data, send } = useHome()
   const now = useNow()
-  const all = useMemo(() => (data ? statusItems(data, now) : []), [data, now])
+  // Chips swiped away on this screen, hidden right away (the server's list catches up a moment later)
+  const [mine, setMine] = useState<ReadonlySet<string>>(() => new Set())
+  const all = useMemo(() => (data ? statusItems(data, now, mine) : []), [data, now, mine])
+  // "Hidden · Undo" for about 4 s after a swipe (Undo only; no list of hidden chips)
+  const [undo, setUndo] = useState<{ key: string; text: string } | null>(null)
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), 4000)
+    return () => clearTimeout(t)
+  }, [undo])
+  const dismiss = useCallback((it: StatusItem) => {
+    if (!it.key) return
+    const key = it.key
+    setMine((m) => new Set(m).add(key))
+    setUndo({ key, text: it.text })
+    void send('status/dismiss', { key }, { quiet: true }).then((ok) => {
+      if (!ok) setMine((m) => { const n = new Set(m); n.delete(key); return n })
+    })
+  }, [send])
+  const undoDismiss = useCallback(() => {
+    if (!undo) return
+    const key = undo.key
+    setUndo(null)
+    setMine((m) => { const n = new Set(m); n.delete(key); return n })
+    void send('status/dismiss', { key, undo: true })
+  }, [undo, send])
+  useEffect(() => {
+    const server = new Set(data?.dismissedChips ?? [])
+    if ([...mine].some((k) => server.has(k))) setMine((m) => new Set([...m].filter((k) => !server.has(k))))
+  }, [data?.dismissedChips, mine])
   // The range chip is pinned in front of the sideways-scrolling chips: always visible
   const range = all.find((i) => i.kind === 'range') ?? null
   const items = all.filter((i) => i.kind !== 'range')
@@ -72,9 +101,20 @@ export function StatusBar({ onOpenPlanner }: { onOpenPlanner: () => void }) {
     <>
     <div className="-mx-5 flex items-start gap-2 px-5 md:-mx-8 md:px-8">
     {range && <RangeChip item={range} onOpen={() => setRangeOpen(true)} />}
+    {/* "Hidden · Undo": pinned beside the scrolling chips so it shows wherever the swiped chip was */}
+    {undo && (
+      <span role="status" className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-dashed border-edge pl-4 pr-1 text-xs text-ink-dim">
+        Hidden
+        <button onClick={undoDismiss} aria-label={`Undo hiding ${undo.text}`} className="flex h-10 items-center rounded-full px-3 font-semibold text-ink hover:text-[var(--color-calendar)]">Undo</button>
+      </span>
+    )}
     <div className="status-bar flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1" role="list" aria-label="Today and upcoming">
-      {items.map((it) => <Chip key={it.id} item={it} onOpenPlanner={onOpenPlanner} onOpenApp={setOpen} />)}
-      {!items.length && !range && (
+      {items.map((it) => (
+        <SwipeUp key={it.id} onDismiss={it.key ? () => dismiss(it) : undefined}>
+          <Chip item={it} onOpenPlanner={onOpenPlanner} onOpenApp={setOpen} />
+        </SwipeUp>
+      ))}
+      {!items.length && !range && !undo && (
         <span role="listitem" className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-edge bg-surface px-4 text-xs text-ink-faint">
           Nothing else on today
         </span>
@@ -148,4 +188,76 @@ function Chip({ item, onOpenPlanner, onOpenApp }: { item: StatusItem; onOpenPlan
   }
   const to = (item.kind === 'motion' || item.kind === 'quickrun' || item.kind === 'vacrun') && item.href ? item.href : item.category && PAGES.has(item.category) ? categories[item.category].path : '/alerts'
   return <Link role="listitem" to={to} className={cls} style={style}>{body}</Link>
+}
+
+/**
+ * Swipe a chip up to dismiss it (1.37.0). Mostly-sideways drags stay the bar's normal
+ * scroll (touch-action pan-x); mostly-upward drags lift the chip, which follows the
+ * finger and fades. Past 40 px, or a quick upward flick, it goes; otherwise it springs
+ * back. A tap still opens the chip. No onDismiss (shouldn't happen) = a small bounce.
+ */
+function SwipeUp({ children, onDismiss }: { children: React.ReactNode; onDismiss?: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const g = useRef<{ id: number; x: number; y: number; t: number; lifting: boolean; moved: boolean } | null>(null)
+  const [dy, setDy] = useState(0)
+  const [phase, setPhase] = useState<'idle' | 'drag' | 'back' | 'leave'>('idle')
+  const [width, setWidth] = useState<number | null>(null)
+  const blockClick = useRef(false)
+
+  const down = (e: React.PointerEvent) => {
+    if (phase === 'leave' || (e.pointerType === 'mouse' && e.button !== 0)) return
+    g.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), lifting: false, moved: false }
+  }
+  const move = (e: React.PointerEvent) => {
+    const s = g.current
+    if (!s || s.id !== e.pointerId) return
+    const up = s.y - e.clientY, side = Math.abs(e.clientX - s.x)
+    if (!s.lifting) {
+      if (side > 8 && side > up) { g.current = null; return } // sideways: the bar scrolls
+      if (up > 6 && up > side) {
+        s.lifting = true
+        try { ref.current?.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+        setPhase('drag')
+      } else return
+    }
+    s.moved = true
+    setDy(Math.max(0, onDismiss ? up : Math.min(up, 10)))
+  }
+  const up = (e: React.PointerEvent) => {
+    const s = g.current
+    g.current = null
+    if (!s || s.id !== e.pointerId || !s.lifting) return
+    blockClick.current = s.moved
+    const dist = s.y - e.clientY
+    const speed = dist / Math.max(1, performance.now() - s.t)
+    if (onDismiss && (dist > 40 || (dist > 12 && speed > 0.5))) {
+      setWidth(ref.current?.offsetWidth ?? null)
+      setPhase('leave')
+      requestAnimationFrame(() => requestAnimationFrame(() => setWidth(0)))
+      setTimeout(onDismiss, 220)
+    } else {
+      setPhase('back'); setDy(0)
+    }
+  }
+  const cancel = () => { if (g.current?.lifting) { setPhase('back'); setDy(0) } g.current = null }
+
+  const leaving = phase === 'leave'
+  const style: React.CSSProperties = {
+    touchAction: 'pan-x',
+    transform: leaving ? 'translateY(-48px)' : dy ? `translateY(${-dy}px)` : undefined,
+    opacity: leaving ? 0 : dy ? Math.max(0.25, 1 - dy / 90) : undefined,
+    transition: phase === 'drag' ? 'none' : 'transform 200ms ease-out, opacity 200ms ease-out, max-width 220ms ease-out, margin 220ms ease-out',
+    maxWidth: width !== null ? width : undefined,
+    overflow: leaving ? 'hidden' : undefined,
+    marginRight: leaving && width === 0 ? -8 : undefined, // closes the bar's gap too
+  }
+  return (
+    <div ref={ref} className="shrink-0 select-none" style={style}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
+      onTransitionEnd={() => { if (phase === 'back') setPhase('idle') }}
+      onClickCapture={(e) => { if (blockClick.current) { blockClick.current = false; e.preventDefault(); e.stopPropagation() } }}
+      onDragStart={(e) => e.preventDefault()}>
+      {children}
+    </div>
+  )
 }
