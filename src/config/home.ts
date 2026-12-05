@@ -201,7 +201,11 @@ export const HOME = {
       'group', 'go2rtc', 'shopping_list', 'google_translate', 'radio_browser', 'met', 'hacs', 'cloud', 'mobile_app', 'tts',
       'stt', 'conversation', 'assist_pipeline', 'wake_word', 'tod', 'workday', 'local_calendar', 'local_todo', 'derivative',
       'utility_meter', 'statistics', 'min_max', 'threshold', 'trend', 'update', 'analytics', 'dhcp', 'ssdp', 'zeroconf',
-      'bluetooth', 'usb', 'thread', 'otbr', 'matter', 'cpuspeed', 'systemmonitor', 'uptime'] as readonly string[],
+      'bluetooth', 'usb', 'thread', 'otbr', 'matter', 'cpuspeed', 'systemmonitor', 'uptime',
+      // 1.36.1 (Connor, Dec 5): the built-in community store isn't a real connection, and Google Cast
+      // only duplicates the TVs (the Frame is in the TVs window). Hidden here only: the TVs window
+      // still finds the Frame through Google Cast.
+      'marketplace', 'cast'] as readonly string[],
     /** Friendly names by integration; anything not here uses Home Assistant's name for it, tidied up */
     names: { webostv: 'Living room TV', cast: 'Google Cast', samsungtv: 'Bedroom TV', tplink: 'Kasa plugs', ecobee: 'Ecobee', hubspace: 'HubSpace' } as Record<string, string>,
   },

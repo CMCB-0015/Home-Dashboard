@@ -91,6 +91,8 @@ export function connectionsState(): Connection[] {
     for (const [platform, all] of ha.byPlatform()) {
       if (skip.has(platform)) continue
       const list = all.filter((s) => !own.has(s.entity_id))
+      // An integration that only offers update checks (e.g. the Marketplace's) isn't a connection
+      if (all.every((s) => s.entity_id.startsWith('update.'))) continue
       if (!list.length || (list.length < all.length && !list.some((s) => /^(media_player|light|fan|switch|climate|cover|lock)\./.test(s.entity_id)))) continue
       rows.push(haRow(platform, list))
     }

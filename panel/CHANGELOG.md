@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.36.1
+- **Connections menu:** **Google Cast** is no longer listed (it only duplicated the TVs; the Frame still works in the TVs window through it) and **Marketplace** is gone (Home Assistant's built-in community store, not a real connection). Any integration that only offers update checks is left out too
+- Settings footer and System info show 1.36.1
+
 ## 1.36.0
 - **GE Profile range.** Your range (through the GE Home / SmartHQ connection in Home Assistant) now has a **Range** row in the Connections menu ("On", "Oven on", "Cooktop on", "Off", "Offline") that opens the **Range window**. No card on the dashboard.
   - **Red range chip, always first.** Whenever the oven or the cooktop is on, a solid red chip with a flame sits at the front of the status bar, pinned ahead of the chips that scroll: "Oven · Bake 350°", "Oven · Preheating 231° → 350°", "Oven · Warm", "Oven · Broil", "Cooktop on", or "Oven Bake 350° · Cooktop on". **It can't be dismissed.** Tap it to open the Range window. It also shows on the screensaver, **always at full brightness**, even when other chips are dimmed or hidden.
