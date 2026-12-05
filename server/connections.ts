@@ -16,6 +16,7 @@ import { sportsFeedStatus } from './sports.ts'
 import { launchFeedStatus } from './launches.ts'
 import { tideFeedStatus } from './tides.ts'
 import { bedroomFanState, fanEntityIds, tvEntityIds, tvsState } from './tvs.ts'
+import { rangeEntityIds, rangeState } from './range.ts'
 
 const OK = '#4fd18b'
 const GREY = '#8493a1'
@@ -56,6 +57,15 @@ function tvsRow(): Connection {
   return { id: 'tvs', name: 'TVs', status, tone: on ? 'ok' : offline === tvs.length ? 'warn' : 'idle', color: DOT_TV, opens: 'tvs' }
 }
 
+/** The GE range (1.36.0): opens the Range window */
+function rangeRow(): Connection | null {
+  const r = rangeState()
+  if (!r) return null
+  const oven = r.oven.on, top = !!r.cooktop?.on
+  const status = !r.available ? 'Offline' : oven && top ? 'On' : oven ? 'Oven on' : top ? 'Cooktop on' : 'Off'
+  return { id: 'range', name: r.name, status, tone: !r.available ? 'warn' : oven || top ? 'ok' : 'idle', color: '#e5484d', opens: 'range' }
+}
+
 /** The bedroom fan: opens its pop-up */
 function fanRow(): Connection | null {
   const f = bedroomFanState()
@@ -75,9 +85,9 @@ function feedRow(id: string, name: string, color: string, s: { configured: boole
 export function connectionsState(): Connection[] {
   const rows: Connection[] = []
   if (ha.status === 'connected') {
-    // The TVs and the bedroom fan have rows of their own (1.35.0); an integration left
-    // with nothing else (webOS, Google Cast with just the Frame, HubSpace) isn't listed
-    const own = new Set([...tvEntityIds(), ...fanEntityIds()])
+    // The TVs, the bedroom fan (1.35.0) and the range (1.36.0) have rows of their own; an integration
+    // left with nothing else (webOS, Google Cast with just the Frame, HubSpace, GE Home) isn't listed
+    const own = new Set([...tvEntityIds(), ...fanEntityIds(), ...rangeEntityIds()])
     for (const [platform, all] of ha.byPlatform()) {
       if (skip.has(platform)) continue
       const list = all.filter((s) => !own.has(s.entity_id))
@@ -87,6 +97,8 @@ export function connectionsState(): Connection[] {
     rows.push(tvsRow())
     const fan = fanRow()
     if (fan) rows.push(fan)
+    const range = rangeRow()
+    if (range) rows.push(range)
     rows.sort((a, b) => a.name.localeCompare(b.name))
   }
   const brief = HOME.statusBar.briefUrl

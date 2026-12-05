@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useHome } from '../lib/useHome'
 import { statusItems } from '../lib/statusItems'
+import { Flame, RANGE_RED } from './StatusBar'
 import { WeatherIcon } from './WeatherIcon'
 import { skyNow } from '../lib/sky'
 import { activeHoliday, holidaySettings, HOLIDAY_THEMES } from '../lib/holidays'
@@ -106,7 +107,8 @@ export function IdleOverlay() {
 
   const now = useClock(idle)
   const chips = useMemo(
-    () => (data && idle && chipLevel > 0 ? statusItems(data, now).filter((i) => i.kind === 'alert' || i.kind === 'motion' || i.kind === 'launch').slice(0, 3) : []),
+    // The range chip (1.36.0) is always first and shows even when other chips are hidden (0%)
+    () => (data && idle ? statusItems(data, now).filter((i) => i.kind === 'range' || (chipLevel > 0 && (i.kind === 'alert' || i.kind === 'motion' || i.kind === 'launch'))).slice(0, 3) : []),
     [data, idle, now, chipLevel],
   )
 
@@ -164,6 +166,18 @@ export function IdleOverlay() {
       {chips.length > 0 && (
         <span className={`relative flex max-w-[90vw] flex-wrap gap-2.5 ${scene ? 'mt-3 justify-start' : 'mt-[18px] justify-center'}`}>
           {chips.map((c) => {
+            if (c.kind === 'range') {
+              // Always full brightness, whatever the chip-brightness setting (Connor, Dec 4)
+              return (
+                <span key={c.id} className="flex h-[34px] items-center gap-2 rounded-full px-3.5 text-xs font-semibold"
+                  style={c.lost
+                    ? { border: `1.5px dashed ${RANGE_RED}`, color: '#ff9a9a', background: 'rgba(229,72,77,0.12)' }
+                    : { border: `1px solid ${RANGE_RED}`, background: RANGE_RED, color: '#ffffff' }}>
+                  <Flame size={14} color={c.lost ? '#ff9a9a' : '#ffffff'} />
+                  <span className="max-w-[40vw] truncate">{c.text}</span>
+                </span>
+              )
+            }
             const launch = c.kind === 'launch'
             const color = launch ? '207, 218, 255' : c.kind === 'motion' ? '124, 140, 240' : '242, 193, 78'
             // Chip brightness (Settings menu): text 0.8×, border 0.6×, dot 1× of the level

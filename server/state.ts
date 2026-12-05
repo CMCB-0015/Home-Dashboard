@@ -13,6 +13,7 @@ import { getWeather, weatherStatus } from './weather.ts'
 import { getTides } from './tides.ts'
 import { connectionsState } from './connections.ts'
 import { bedroomFanState, tvsState } from './tvs.ts'
+import { rangeState, rangeWhileDisconnected } from './range.ts'
 import { latestRachio, rachioConfigured, rachioError, rachioNotice } from './rachio.ts'
 import { scheduledQuickRuns } from './rachioScheduled.ts'
 import { lightingState } from './lights.ts'
@@ -166,6 +167,8 @@ export function buildState(): HomeState {
     connections: haConfigured ? connectionsState() : demo.connections,
     tvs: haConfigured ? (haUp ? tvsState() : []) : demo.tvs,
     bedroomFan: haConfigured ? (haUp ? bedroomFanState() : null) : demo.bedroomFan,
+    // Home Assistant down while the range was on: the chip keeps saying "last seen on"
+    range: haConfigured ? (haUp ? rangeState() : rangeWhileDisconnected()) : demo.range,
     cameras,
     guardMode: sources.cameras === 'live' ? guardMode() : demo.guardMode,
     stargazingUntil: sources.cameras === 'live' ? stargazingUntil() : demo.stargazingUntil,

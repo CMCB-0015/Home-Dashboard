@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.36.0
+- **GE Profile range.** Your range (through the GE Home / SmartHQ connection in Home Assistant) now has a **Range** row in the Connections menu ("On", "Oven on", "Cooktop on", "Off", "Offline") that opens the **Range window**. No card on the dashboard.
+  - **Red range chip, always first.** Whenever the oven or the cooktop is on, a solid red chip with a flame sits at the front of the status bar, pinned ahead of the chips that scroll: "Oven · Bake 350°", "Oven · Preheating 231° → 350°", "Oven · Warm", "Oven · Broil", "Cooktop on", or "Oven Bake 350° · Cooktop on". **It can't be dismissed.** Tap it to open the Range window. It also shows on the screensaver, **always at full brightness**, even when other chips are dimmed or hidden.
+  - **If Home Assistant loses the range while something is on**, the chip changes to a red dashed "Range · last seen on 9:12 AM" so it doesn't silently disappear. It clears as soon as the range reports again, and never lasts more than 3 hours (oven) or 1 hour (cooktop), so a chip can't get stuck on.
+  - **Range window** (as the approved mockup): the cooktop from above, with a soft blue glow on the burners while it's on (your range reports the cooktop as on or off only) and **how long it's been on**. The oven picture glows red while it heats; the big number is the temperature your range's display shows (the real oven temperature while it's off); "Preheating to 350° · Bake" with a progress bar, then "Bake 350° · At temp".
+  - **Oven controls:** **Warm, Bake, Conv Bake, Air Fry, Broil**, **−5° / +5°**, **Light**, and **Start / Turn off**. While the oven is off, the buttons choose what Start does (Bake 350° to begin with); while it's on they change it right away. Broil always starts Broil HI and shows as just "Broil". Warm and Broil have no temperature. Start needs **Remote Enable** pressed on the range (the window says so when it's off). Any other mode started at the range shows by its own name.
+  - **Timers:** "Oven on for" and "Cooktop on for" count up (Panel times them; the range's own elapsed-time reading doesn't count). The range's **cook timer** and **kitchen timer** show underneath while one is set.
+- **Cameras' own lights are never treated as lights** (since the eufy integration 0.8.0 shows them as lights): not on the Lights card or page, never touched by All off or All indoor off, never matched by name for timer lights, bedtime or Stargazing, and Panel refuses to change them.
+- Settings footer and System info show 1.36.0; System info lists GE Home (SmartHQ)
+
 ## 1.35.0
 - **TVs window.** The two TV rows in the Connections menu are now one **TVs** row (status "1 on", "Off"…) that opens a window with both TVs side by side: the **LG C5 in the living room** and **Samsung The Frame in the bedroom**, each with its picture, a status under it and the same four buttons: **Power, Vol −, Vol +, Mute**.
   - Status: **On | Netflix** (the app, when the TV reports one), **TV Off**, or **Not connected** (only when Home Assistant has lost the TV). The screen in the picture goes dark when the TV is off; a TV that's not connected is greyed out.

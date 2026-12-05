@@ -32,6 +32,7 @@
 
 import { connectionsCommand } from './connections.ts'
 import { fanCommand, tvCommand } from './tvs.ts'
+import { rangeCommand } from './range.ts'
 import http from 'node:http'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { extname, join, normalize, resolve } from 'node:path'
@@ -208,6 +209,7 @@ const routes: Record<string, Handler> = {
   '/api/connections/command': act((b) => connectionsCommand(b)),
   '/api/tvs/command': act((b) => tvCommand(b)),
   '/api/fan/command': act((b) => fanCommand(b)),
+  '/api/range/command': act((b) => rangeCommand(b)),
   '/api/shopping/command': act(async (b) => { await shoppingCommand(b) }),
   '/api/settings': act(async (b) => { await saveSettings(b); changed() }),
   '/api/system': async () => ok(await systemInfo()),

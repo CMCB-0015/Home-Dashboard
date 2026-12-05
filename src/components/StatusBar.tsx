@@ -6,15 +6,27 @@ import { categories } from '../lib/categories'
 import { statusItems, type StatusItem } from '../lib/statusItems'
 import { HOME } from '../config/home'
 import { AppSheet } from './AppSheet'
+import { RangePopup } from './connections/RangePopup'
 import { Clock } from 'lucide-react'
 
 const AMBER = 'var(--color-weather)'
-const DOT: Record<StatusItem['kind'], string> = { alert: AMBER, calendar: 'var(--color-calendar)', sports: 'var(--color-ink)', launch: '#cfdaff', motion: 'var(--color-cameras)', quickrun: 'var(--color-irrigation)', vacrun: 'var(--color-vacuum)' }
+const DOT: Record<StatusItem['kind'], string> = { range: '#ffffff', alert: AMBER, calendar: 'var(--color-calendar)', sports: 'var(--color-ink)', launch: '#cfdaff', motion: 'var(--color-cameras)', quickrun: 'var(--color-irrigation)', vacrun: 'var(--color-vacuum)' }
 
 /** Launch chips (Option A, Nov 3, 2026): filled with Twilight's night-sky navy, pale star */
 const NAVY = '#070a1c'
 const NAVY_EDGE = '#2a3a68'
 const STAR = '#cfdaff'
+
+/** Range chip (1.36.0): solid red the whole time the oven or cooktop is on */
+export const RANGE_RED = '#e5484d'
+
+export function Flame({ size = 15, color = '#ffffff' }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden className="shrink-0">
+      <path d="M12 2.5c.6 3-1.8 4.6-3.3 6.6C7.3 11 6.5 12.8 6.5 15a5.5 5.5 0 0 0 11 0c0-2.4-1.2-4.2-2.4-5.6-.3 1.4-1 2.4-2 2.9.4-3.4-.4-6.9-1.1-9.8z" />
+    </svg>
+  )
+}
 
 function Star({ size = 10 }: { size?: number }) {
   return (
@@ -48,20 +60,28 @@ function useNow() {
 export function StatusBar({ onOpenPlanner }: { onOpenPlanner: () => void }) {
   const { data } = useHome()
   const now = useNow()
-  const items = useMemo(() => (data ? statusItems(data, now) : []), [data, now])
+  const all = useMemo(() => (data ? statusItems(data, now) : []), [data, now])
+  // The range chip is pinned in front of the sideways-scrolling chips: always visible
+  const range = all.find((i) => i.kind === 'range') ?? null
+  const items = all.filter((i) => i.kind !== 'range')
   const [open, setOpen] = useState<Open | null>(null)
+  const [rangeOpen, setRangeOpen] = useState(false)
   if (!data) return null
 
   return (
     <>
-    <div className="status-bar -mx-5 flex scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 md:-mx-8 md:scroll-px-8 md:px-8" role="list" aria-label="Today and upcoming">
+    <div className="-mx-5 flex items-start gap-2 px-5 md:-mx-8 md:px-8">
+    {range && <RangeChip item={range} onOpen={() => setRangeOpen(true)} />}
+    <div className="status-bar flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1" role="list" aria-label="Today and upcoming">
       {items.map((it) => <Chip key={it.id} item={it} onOpenPlanner={onOpenPlanner} onOpenApp={setOpen} />)}
-      {!items.length && (
+      {!items.length && !range && (
         <span role="listitem" className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-edge bg-surface px-4 text-xs text-ink-faint">
           Nothing else on today
         </span>
       )}
     </div>
+    </div>
+    {rangeOpen && <RangePopup onClose={() => setRangeOpen(false)} />}
     {open && (
       <AppSheet url={open.url} title={open.app === 'twilight' ? 'Twilight' : 'The Brief'} subtitle={open.subtitle}
         icon={open.app === 'twilight' ? <Star size={12} /> : undefined}
@@ -69,6 +89,20 @@ export function StatusBar({ onOpenPlanner }: { onOpenPlanner: () => void }) {
         onClose={() => setOpen(null)} />
     )}
     </>
+  )
+}
+
+/** The range chip: solid red, flame, can't be dismissed. Lost contact: red dashed outline. Tap = Range window */
+function RangeChip({ item, onOpen }: { item: StatusItem; onOpen: () => void }) {
+  return (
+    <button onClick={onOpen} aria-label={`${item.text}. Open the range`}
+      className={`flex h-10 max-w-[60vw] shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-semibold ${item.lost ? '' : 'range-chip'}`}
+      style={item.lost
+        ? { borderColor: RANGE_RED, borderStyle: 'dashed', borderWidth: 1.5, background: 'rgba(229,72,77,0.12)', color: '#ff9a9a' }
+        : { borderColor: RANGE_RED, background: RANGE_RED, color: '#ffffff' }}>
+      <Flame color={item.lost ? '#ff9a9a' : '#ffffff'} />
+      <span className="truncate">{item.text}</span>
+    </button>
   )
 }
 

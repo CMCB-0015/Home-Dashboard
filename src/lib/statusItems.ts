@@ -17,7 +17,7 @@ import { HOME, matchName } from '../config/home'
 import { whenLabel, runLabel } from '../components/irrigation/scheduled'
 import type { AlertItem, Category, CalendarEvent, HomeState, LaunchEvent, SportsEvent } from '../types'
 
-export type StatusKind = 'alert' | 'calendar' | 'sports' | 'launch' | 'motion' | 'quickrun' | 'vacrun'
+export type StatusKind = 'range' | 'alert' | 'calendar' | 'sports' | 'launch' | 'motion' | 'quickrun' | 'vacrun'
 
 export interface StatusItem {
   id: string
@@ -35,6 +35,8 @@ export interface StatusItem {
   warn?: boolean
   /** Opens in a new browser tab (e.g. the eufy bridge's page in Home Assistant) */
   external?: string
+  /** Range chip: Home Assistant lost the range while it was on ("last seen on") */
+  lost?: boolean
 }
 
 const HOUR = 3_600_000
@@ -74,7 +76,25 @@ function liveLink(alertId: string): string {
   return cam ? `/cameras?live=${encodeURIComponent(cam)}` : '/cameras'
 }
 
-export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sports' | 'launches'> & Partial<Pick<HomeState, 'irrigation' | 'vacuum'>>, now = new Date()): StatusItem[] {
+/**
+ * The range chip (1.36.0): solid red whenever the oven or the cooktop is on, always first,
+ * can't be dismissed, full brightness on the screensaver (Connor, Dec 4, 2026).
+ *   "Oven · Bake 350°" · "Oven · Preheating 231° → 350°" · "Oven · Warm" · "Oven · Broil"
+ *   "Cooktop on" · "Oven Bake 350° · Cooktop on" · lost contact: "Range · last seen on 9:12 AM"
+ */
+export function rangeItem(r: HomeState['range']): StatusItem | null {
+  if (!r) return null
+  if (r.lost) return { id: 'range', kind: 'range', text: `Range · last seen on ${time(Date.parse(r.lost.since))}`, lost: true }
+  const o = r.oven, top = !!r.cooktop?.on
+  if (!o.on && !top) return null
+  const temp = o.setTemp !== null ? ` ${o.setTemp}°` : ''
+  const ovenFull = o.preheating && o.setTemp !== null && o.temp !== null ? `Preheating ${o.temp}° → ${o.setTemp}°` : `${o.label}${temp}`
+  const ovenShort = `${o.label}${temp}`
+  const text = o.on && top ? `Oven ${ovenShort} · Cooktop on` : o.on ? `Oven · ${ovenFull}` : 'Cooktop on'
+  return { id: 'range', kind: 'range', text }
+}
+
+export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sports' | 'launches'> & Partial<Pick<HomeState, 'irrigation' | 'vacuum' | 'range'>>, now = new Date()): StatusItem[] {
   const nowMs = now.getTime()
   const today = startOfDay(now), tomorrow = startOfDay(now, 1), dayAfter = startOfDay(now, 2), bigLimit = startOfDay(now, 4)
 
@@ -173,7 +193,8 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
     return { id: `vac-${q.id}`, kind: 'vacrun', label: 'Vacuum scheduled', text: q.name, detail: whenLabel(at, nowMs), href }
   })
 
-  return [...alerts, ...quick, ...vac, ...timed.map((t) => t.item)]
+  const rangeChip = rangeItem(data.range)
+  return [...(rangeChip ? [rangeChip] : []), ...alerts, ...quick, ...vac, ...timed.map((t) => t.item)]
 }
 
 /** "Today" · "Tomorrow" · "Fri" (this week) · "Dec 12" (further out) */

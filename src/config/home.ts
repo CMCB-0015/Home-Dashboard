@@ -224,6 +224,32 @@ export const HOME = {
    * is left out of the Lights card / page, "All off" and "All indoor off".
    */
   bedroomFan: { fan: 'fan.bedroom_ceiling_fan', light: 'light.bedroom_ceiling_fan', name: 'Bedroom fan', room: 'Master bedroom' },
+  /**
+   * The GE Profile range (PGS930YP6FS, gas, single oven; 1.36.0), through the GE Home
+   * (SmartHQ) integration (platform `ge_home`). Found as the integration's oven control
+   * (water_heater.…_oven, preferring ids containing `hint`), then every other entity on the
+   * same device by the end of its id (…_current_state, …_cooktop_status, …). Ids seen Dec 4:
+   * water_heater.kitchen_ge_profile_oven_sjhv940009p_oven,
+   * binary_sensor.kitchen_ge_profile_oven_sjhv940009p_cooktop_status.
+   * Mode buttons → the oven's own mode names (tested Dec 4–5, 2026). Warm and Broil have no
+   * temperature. Broil always starts Broil HI and shows as just "Broil" (Connor).
+   */
+  range: {
+    platform: 'ge_home',
+    hint: 'sjhv940009p',
+    name: 'Range',
+    room: 'Kitchen',
+    modes: [
+      { id: 'warm', label: 'Warm', match: '^(keep )?warm$', fixed: true },
+      { id: 'bake', label: 'Bake', match: '^bake$', fixed: false },
+      { id: 'conv', label: 'Conv Bake', match: 'conv.*multi.*bake|^convection bake$', fixed: false },
+      { id: 'airfry', label: 'Air Fry', match: '^air ?fry$', fixed: false },
+      { id: 'broil', label: 'Broil', match: '^broil hi', fixed: true },
+    ],
+    /** Lost contact while something was on: the chip says "last seen on" for at most this long */
+    lostOvenHours: 3,
+    lostCooktopHours: 1,
+  },
 } as const
 
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)

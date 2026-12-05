@@ -9,6 +9,7 @@ import { AppSheet } from './AppSheet'
 import { SettingsMenu } from './settings/SettingsMenu'
 import { TvsPopup } from './connections/TvsPopup'
 import { FanPopup } from './connections/FanPopup'
+import { RangePopup } from './connections/RangePopup'
 import type { Category, Connection, HomeState } from '../types'
 
 // The Connections menu (1.34.0, "Panel Connections Drawer" canvas, Dec 3, 2026).
@@ -19,7 +20,7 @@ import type { Category, Connection, HomeState } from '../types'
 //   · More connections: Home Assistant integrations without a card, found on their
 //     own (server/connections.ts), plus The Brief, Twilight and NOAA tides. A TV or
 //     The Brief / Twilight expands in place to show a few quick buttons.
-//   · TVs and Bedroom fan (1.35.0) open their own pop-ups over the menu.
+//   · TVs and Bedroom fan (1.35.0) and Range (1.36.0) open their own pop-ups over the menu.
 //   · Settings is the last row of the list (it scrolls with it; not pinned).
 // No grey subtext, except The Brief and Twilight, which show the next game / launch
 // under their name (Connor, Dec 3).
@@ -113,6 +114,7 @@ export function ConnectionsMenu({ onClose, onOpenPlanner }: { onClose: () => voi
       </div>
       {popup === 'tvs' && <TvsPopup onClose={() => setPopup(null)} />}
       {popup === 'fan' && <FanPopup onClose={() => setPopup(null)} />}
+      {popup === 'range' && <RangePopup onClose={() => setPopup(null)} />}
       {app && (
         <AppSheet url={app.url} title={app.kind === 'twilight' ? 'Twilight' : 'The Brief'}
           background={app.kind === 'twilight' ? '#070a1c' : undefined} onClose={() => setApp(null)} />
@@ -161,7 +163,7 @@ function RowInner({ color, name, sub, status, tone, chevron }: { color: string; 
 function MoreRow({ c, sub, first, open, onToggle, onOpenApp, onOpen }:
   { c: Connection; sub: string | null; first: boolean; open: boolean; onToggle: () => void; onOpenApp: (a: Connection['app']) => void; onOpen: (p: Connection['opens']) => void }) {
   const { send } = useHome()
-  // TVs and the bedroom fan open their own pop-up (1.35.0)
+  // TVs, the bedroom fan (1.35.0) and the range (1.36.0) open their own pop-up
   if (c.opens) {
     return (
       <button onClick={() => onOpen(c.opens)} className={rowCls(first ? 0 : 1)}>

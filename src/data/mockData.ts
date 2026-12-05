@@ -250,6 +250,7 @@ export function buildMockState(): HomeState {
     ],
     connections: [
       { id: 'fan', name: 'Bedroom fan', status: 'Light on', tone: 'ok', color: '#35c2d6', opens: 'fan' },
+      { id: 'range', name: 'Range', status: 'On', tone: 'ok', color: '#e5484d', opens: 'range' },
       { id: 'tvs', name: 'TVs', status: '1 on', tone: 'ok', color: '#a7b4c2', opens: 'tvs' },
       { id: 'feed:brief', name: 'The Brief', status: 'Live', tone: 'ok', color: '#e8edf2', app: { kind: 'brief', url: 'https://rad-peony-6d6054.netlify.app' } },
       { id: 'feed:twilight', name: 'Twilight', status: 'Live', tone: 'ok', color: '#5b6fb5', app: { kind: 'twilight', url: 'https://rocket-view-tracker.netlify.app' } },
@@ -263,6 +264,23 @@ export function buildMockState(): HomeState {
       name: 'Bedroom fan', room: 'Master bedroom',
       light: { on: true, available: true, brightness: 100, kelvin: 3000, minK: 2700, maxK: 5000 },
       fan: { on: false, available: true, percentage: 67, speeds: 3, breeze: 'comfort-breeze', preset: null },
+    },
+    range: {
+      name: 'Range', room: 'Kitchen', available: true,
+      oven: {
+        on: true, preheating: false, label: 'Bake', mode: 'bake', setTemp: 350, temp: 350, since: ago(38),
+        cookTimer: 24 * 60 + 10, kitchenTimer: null, remoteEnabled: true, minTemp: 170, maxTemp: 550,
+        modes: [
+          { id: 'warm', label: 'Warm', available: true, fixed: true },
+          { id: 'bake', label: 'Bake', available: true, fixed: false },
+          { id: 'conv', label: 'Conv Bake', available: true, fixed: false },
+          { id: 'airfry', label: 'Air Fry', available: true, fixed: false },
+          { id: 'broil', label: 'Broil', available: true, fixed: true },
+        ],
+      },
+      light: { on: false },
+      cooktop: { on: true, since: ago(12) },
+      lost: null,
     },
     shopping: {
       lists: [

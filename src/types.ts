@@ -660,6 +660,8 @@ export interface HomeState {
   tvs?: TvState[]
   /** The bedroom fan pop-up (1.35.0); null = not in Home Assistant */
   bedroomFan?: BedroomFan | null
+  /** The GE Profile range (1.36.0): Range window + the red "on" chip; null = not in Home Assistant */
+  range?: RangeState | null
   alerts: AlertItem[]
   /**
    * Where each section's data comes from:
@@ -703,8 +705,8 @@ export interface Connection {
   muted?: boolean
   /** Panel's other apps: opens in the pop-up */
   app?: { kind: 'brief' | 'twilight'; url: string }
-  /** Opens one of Panel's own pop-ups instead of expanding (1.35.0) */
-  opens?: 'tvs' | 'fan'
+  /** Opens one of Panel's own pop-ups instead of expanding (1.35.0; range 1.36.0) */
+  opens?: 'tvs' | 'fan' | 'range'
 }
 
 /** One TV in the TVs pop-up (1.35.0) */
@@ -730,4 +732,46 @@ export interface BedroomFan {
   room: string
   light: { on: boolean; available: boolean; brightness: number; kelvin: number | null; minK: number | null; maxK: number | null } | null
   fan: { on: boolean; available: boolean; percentage: number; speeds: number; breeze: string | null; preset: string | null } | null
+}
+
+/** The oven mode buttons in the Range window (1.36.0) */
+export type RangeModeId = 'warm' | 'bake' | 'conv' | 'airfry' | 'broil'
+
+/**
+ * The GE Profile range (gas, single oven), through the GE Home (SmartHQ) integration (1.36.0).
+ * The cooktop only reports on or off (no burners).
+ */
+export interface RangeState {
+  name: string
+  room: string
+  /** Home Assistant can reach the range */
+  available: boolean
+  oven: {
+    on: boolean
+    preheating: boolean
+    /** What to call it: "Bake", "Conv Bake", "Warm", "Broil", "Air Fry", or the range's own name for other modes */
+    label: string
+    /** Which button that is (null = a mode started at the range that isn't one of the five) */
+    mode: RangeModeId | null
+    /** Set temperature (°F); null for Warm / Broil or while off */
+    setTemp: number | null
+    /** The big number (°F): what the range's display shows while it's on, else the oven's real temperature */
+    temp: number | null
+    /** When it turned on (ISO) */
+    since: string | null
+    /** Cook timer / kitchen timer left, in seconds (null = not set) */
+    cookTimer: number | null
+    kitchenTimer: number | null
+    /** Start needs Remote Enable pressed on the range */
+    remoteEnabled: boolean
+    minTemp: number
+    maxTemp: number
+    /** The five mode buttons; available = this oven offers it in Home Assistant */
+    modes: { id: RangeModeId; label: string; available: boolean; fixed: boolean }[]
+  }
+  /** The oven light (null = no light control) */
+  light: { on: boolean } | null
+  cooktop: { on: boolean; since: string | null } | null
+  /** Home Assistant lost the range while something was on: shown until it reports again (or 3 h oven / 1 h cooktop) */
+  lost: { since: string; oven: boolean; cooktop: boolean } | null
 }
