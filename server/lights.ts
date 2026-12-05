@@ -75,10 +75,25 @@ function toOutlet(o: { id: string; name: string }, s: HAState): Light {
 }
 
 /** Every light in Home Assistant, as the dashboard sees it. */
-function allLights(): { lights: Light[]; singles: { id: string; name: string }[]; everything: { id: string; name: string }[]; notes: string[] } {
+/**
+ * A camera's own light (eufy integration 0.8.0 turned the camera work-lights into `light.*`
+ * entities). Connor (Dec 4, 2026): "I don't ever want the cameras to be considered lights.
+ * The lights on the cameras are exclusively a function of the camera itself, not at all a
+ * stand alone light." So they're never on the Lights card or page, never in All off /
+ * All indoor off, never matched by name (timer lights, Stargazing, bedtime), never set.
+ * Writing to them would also wake the battery cameras. ha.callService refuses them too.
+ */
+export const isCameraLight = (id: string) => id.startsWith('light.') && ha.platform(id) === 'eufy_sdk'
+
+/** Every Home Assistant light Panel may show or control */
+function panelLights(): HAState[] {
   // The bedroom fan's light (HubSpace, 1.35.0) lives in its own pop-up: never on the
   // Lights card or page, never in All off / All indoor off
-  const states = ha.all('light').filter((s) => s.entity_id !== HOME.bedroomFan.light)
+  return ha.all('light').filter((s) => s.entity_id !== HOME.bedroomFan.light && !isCameraLight(s.entity_id))
+}
+
+function allLights(): { lights: Light[]; singles: { id: string; name: string }[]; everything: { id: string; name: string }[]; notes: string[] } {
+  const states = panelLights()
   const notes: string[] = []
   const singles = states.filter((s) => !isGroup(s)).map((s) => ({ id: s.entity_id, name: ha.name(s) }))
   const everything = states.map((s) => ({ id: s.entity_id, name: ha.name(s) }))
@@ -177,7 +192,7 @@ type Linked = Pick<LightChange, 'brightnessPct' | 'kelvin' | 'rgb'>
 const LINKED_KEY = 'bedroom-cans-linked'
 
 export async function setLights(c: LightChange) {
-  const ids = (c.ids ?? []).filter((id) => typeof id === 'string' && id.startsWith('light.') && ha.states.has(id))
+  const ids = (c.ids ?? []).filter((id) => typeof id === 'string' && id.startsWith('light.') && !isCameraLight(id) && ha.states.has(id))
   // Outlets: on/off only, and only the exact configured ids
   const plugs = (c.ids ?? []).filter((id) => typeof id === 'string' && isOutlet(id) && ha.states.has(id))
   if (!ids.length && !plugs.length) throw new Error("That light isn't in Home Assistant")
@@ -291,7 +306,9 @@ export async function bedtimeCommand(body: { action?: string; start?: string; en
 /** For the setup check page */
 export function lightNames() {
   return [
-    ...ha.all('light').map((s) => ({ id: s.entity_id, name: ha.name(s), room: ha.area(s.entity_id), hueGroup: isGroup(s), state: s.state })),
+    ...panelLights().map((s) => ({ id: s.entity_id, name: ha.name(s), room: ha.area(s.entity_id), hueGroup: isGroup(s), state: s.state })),
+    // Listed so setup checks show they're seen and deliberately left out
+    ...ha.all('light').filter((s) => isCameraLight(s.entity_id)).map((s) => ({ id: s.entity_id, name: `${ha.name(s)} (camera light, ignored)`, room: ha.area(s.entity_id), hueGroup: false, state: s.state })),
     ...HOME.lights.outlets.map((o) => {
       const s = ha.states.get(o.id)
       return { id: o.id, name: `${o.name} (outlet)`, room: ha.area(o.id), hueGroup: false, state: s ? `${s.state}${s.state === 'on' ? ` · ${outletWatts(o.id) ?? '?'} W` : ''}` : 'missing' }

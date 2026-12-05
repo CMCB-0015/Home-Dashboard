@@ -231,6 +231,10 @@ class HomeAssistant {
   callService(domain: string, service: string, data: Record<string, unknown> = {}, entityIds?: string[]) {
     // Never touch a Eufy camera's "Spotlight Enabled": turning it off from Home Assistant
     // broke the Front Yard light until it was reset (Nov 12, 2026)
+    // Never touch a camera's own light either (eufy integration 0.8.0 made them light.*
+    // entities; Connor, Dec 4: camera lights are part of the camera, not lights)
+    const camLights = entityIds?.filter((id) => id.startsWith('light.') && this.platform(id) === 'eufy_sdk') ?? []
+    if (camLights.length) return Promise.reject(new Error(`Refused: Panel never changes camera lights (${camLights.join(', ')})`))
     if (entityIds?.some((id) => /spotlight/i.test(id))) {
       return Promise.reject(new Error(`Refused: Panel never changes ${entityIds.filter((id) => /spotlight/i.test(id)).join(', ')}`))
     }
