@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.38.0
+- **Settings → Calendar**: pick which calendars give status-bar chips. The section's summary lists them ("Chips from Family, Connor"); **Available calendars** opens a list of every calendar Panel shows, each with an on/off switch. Changes apply on every screen right away and are saved on the Lenovo
+- First time: only Family is on, as before (turn your other calendars on there). After that, **a new calendar starts on**, so nothing is missed; switch it off there if you don't want its chips. New calendars appear within 5 minutes
+- Page 2 still shows every calendar; this only changes the chips. No System info changes
+
 ## 1.37.0
 - **Swipe a status chip up to hide it.** Drag any chip upward (or flick it) and it lifts, fades and the others slide over. Sideways drags still scroll the bar, and a tap still opens the chip. A small **Hidden · Undo** note shows for about 4 seconds; that's the only way to bring one back on purpose.
   - A hidden chip stays hidden on every screen, the screensaver included, and through restarts. **It comes back by itself when the item changes:** a calendar event's time or title, a game's start time, a launch's T-0 (or TBD becoming firm), a device alert or motion that clears and fires again, a quick run or vacuum run's time or state.

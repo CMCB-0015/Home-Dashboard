@@ -6,7 +6,7 @@
 //     days out, labeled with the day.
 //   - Calendar and sports chips drop off when the event ends; alert chips drop
 //     off when the alert clears (the server only sends current alerts).
-//   - All Family calendar events (statusBar.calendars in src/config/home.ts). TV channel on games, except F1.
+//   - Events from the calendars switched on in Settings → Calendar (1.38.0; first time: statusBar.calendars in src/config/home.ts = Family). TV channel on games, except F1.
 //   - Vandenberg launches from Twilight (added Nov 3, 2026): today + the next 3 days
 //     (statusBar.launchDays), in time order with everything else.
 //     "Falcon 9 · Starlink · Thu 6:42 PM", or "Falcon 9 · Thu · time TBD" when only the day is known.
@@ -100,7 +100,7 @@ export function rangeItem(r: HomeState['range']): StatusItem | null {
   return { id: 'range', kind: 'range', text }
 }
 
-export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sports' | 'launches'> & Partial<Pick<HomeState, 'irrigation' | 'vacuum' | 'range' | 'dismissedChips'>>, now = new Date(), alsoHidden?: ReadonlySet<string>): StatusItem[] {
+export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sports' | 'launches'> & Partial<Pick<HomeState, 'irrigation' | 'vacuum' | 'range' | 'dismissedChips' | 'chipCalendars'>>, now = new Date(), alsoHidden?: ReadonlySet<string>): StatusItem[] {
   const nowMs = now.getTime()
   const today = startOfDay(now), tomorrow = startOfDay(now, 1), dayAfter = startOfDay(now, 2), bigLimit = startOfDay(now, 4)
 
@@ -120,9 +120,13 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
   const timed: Timed[] = []
 
   // 2. Family calendar: today and tomorrow, until each event ends
-  const inBar = (cal?: string) => !cal || HOME.statusBar.calendars.some((n) => !!matchName(n, [{ name: cal }]).item)
+  // Which calendars give chips: the Settings → Calendar switches (by calendar id), or the default list
+  const chosen = data.chipCalendars ? new Set(data.chipCalendars) : null
+  const inBar = (e: CalendarEvent) => chosen && e.calendarId
+    ? chosen.has(e.calendarId)
+    : !e.calendar || HOME.statusBar.calendars.some((n) => !!matchName(n, [{ name: e.calendar! }]).item)
   for (const e of data.calendar as CalendarEvent[]) {
-    if (!inBar(e.calendar)) continue
+    if (!inBar(e)) continue
     const start = Date.parse(e.start)
     if (Number.isNaN(start)) continue
     const parsedEnd = e.end ? Date.parse(e.end) : NaN

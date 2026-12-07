@@ -658,6 +658,8 @@ export interface HomeState {
   connections?: Connection[]
   /** Status chips swiped away (1.37.0): "<chip id>|<fingerprint>" keys, see statusItems.ts */
   dismissedChips?: string[]
+  /** Calendar ids whose events become status-bar chips (Settings → Calendar); null/absent = the statusBar.calendars default */
+  chipCalendars?: string[] | null
   /** The TVs pop-up (1.35.0) */
   tvs?: TvState[]
   /** The bedroom fan pop-up (1.35.0); null = not in Home Assistant */

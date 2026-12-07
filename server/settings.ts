@@ -47,7 +47,15 @@ const MODES: HolidayMode[] = ['off', 'auto', 'on']
 const SNOWS: HolidaySettings['snow'][] = ['off', 'light', 'normal', 'heavy']
 const LIGHTS: HolidaySettings['lights'][] = ['few', 'normal', 'lots', 'max']
 
-interface Saved { screensaver?: Partial<ScreensaverSettings>; holidays?: Record<string, Partial<HolidaySettings>> }
+// ── Calendar chips (1.38.0) ─────────────────────────────────────────────
+// Which calendars' events become status-bar chips: Settings → Calendar →
+// Available calendars. Saved by calendar id. `known` = every calendar seen so
+// far: the first time, the ones named in statusBar.calendars (Family) start on
+// and the rest off; after that, a calendar Panel hasn't seen before starts ON
+// (Connor: "so you don't miss something"; turn it off in the menu).
+interface ChipCalendars { on: string[]; known: string[] }
+
+interface Saved { screensaver?: Partial<ScreensaverSettings>; holidays?: Record<string, Partial<HolidaySettings>>; chips?: ChipCalendars }
 
 const KEY = 'panel-settings'
 export const WAIT_CHOICES = [1, 2, 5, 10, 15]
@@ -89,10 +97,40 @@ function checkHoliday(id: string, h: Partial<HolidaySettings>): Partial<HolidayS
   return next
 }
 
-/** POST /api/settings  { screensaver?: { on?, minutes?, text?, chips? }, holidays?: { [id]: { mode?, scene?, snow?, lights?, glow? } } } */
-export async function saveSettings(body: { screensaver?: Partial<ScreensaverSettings>; holidays?: Record<string, Partial<HolidaySettings>> }) {
-  const s = body?.screensaver, hol = body?.holidays
-  if ((!s || typeof s !== 'object') && (!hol || typeof hol !== 'object')) throw new Error('Nothing to save')
+/**
+ * The calendars whose events become chips (ids), from the calendars Panel shows now.
+ * Learns new calendars as they appear (on by default) and saves when anything was learned.
+ */
+export function chipCalendars(cals: { id: string; name: string }[], defaults: readonly string[]): string[] {
+  const want = defaults.map((n) => n.trim().toLowerCase())
+  let c = saved.chips
+  if (!c) {
+    // First time: what Panel did before this menu existed (Family only)
+    c = { on: cals.filter((x) => want.includes(x.name.trim().toLowerCase())).map((x) => x.id), known: cals.map((x) => x.id) }
+  } else {
+    const fresh = cals.filter((x) => !c!.known.includes(x.id)).map((x) => x.id)
+    if (!fresh.length) return c.on
+    c = { on: [...c.on, ...fresh], known: [...c.known, ...fresh] }
+  }
+  saved = { ...saved, chips: c }
+  void cacheSet(KEY, saved)
+  return c.on
+}
+
+/** POST /api/settings  { screensaver?: { on?, minutes?, text?, chips? }, holidays?: { [id]: { mode?, scene?, snow?, lights?, glow? } }, calendarChips?: { [calendarId]: boolean } } */
+export async function saveSettings(body: { screensaver?: Partial<ScreensaverSettings>; holidays?: Record<string, Partial<HolidaySettings>>; calendarChips?: Record<string, boolean> }) {
+  const s = body?.screensaver, hol = body?.holidays, cc = body?.calendarChips
+  if ((!s || typeof s !== 'object') && (!hol || typeof hol !== 'object') && (!cc || typeof cc !== 'object')) throw new Error('Nothing to save')
+  if (cc && typeof cc === 'object') {
+    const c = saved.chips ?? { on: [], known: [] }
+    const on = new Set(c.on), known = new Set(c.known)
+    for (const [id, v] of Object.entries(cc)) {
+      if (typeof v !== 'boolean' || !id) continue
+      known.add(id)
+      if (v) on.add(id); else on.delete(id)
+    }
+    saved = { ...saved, chips: { on: [...on], known: [...known] } }
+  }
   if (hol && typeof hol === 'object') {
     const holidays = { ...saved.holidays }
     for (const [id, h] of Object.entries(hol)) if (h && typeof h === 'object') holidays[id] = checkHoliday(id, h)

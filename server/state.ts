@@ -27,7 +27,8 @@ import { teslaState } from './tesla.ts'
 import { onTeslaMapChange } from './teslaMap.ts'
 import { gcalStatus } from './gcal.ts'
 import { env } from './env.ts'
-import { holidayState, screensaverState } from './settings.ts'
+import { chipCalendars, holidayState, screensaverState } from './settings.ts'
+import { HOME } from '../src/config/home.ts'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -167,6 +168,8 @@ export function buildState(): HomeState {
     shopping,
     connections: haConfigured ? connectionsState() : demo.connections,
     dismissedChips: dismissedChips(),
+    // Calendars whose events become chips (Settings → Calendar); null = calendars not live, use the default
+    chipCalendars: sources.calendar === 'live' ? chipCalendars(calendarList(), HOME.statusBar.calendars) : null,
     tvs: haConfigured ? (haUp ? tvsState() : []) : demo.tvs,
     bedroomFan: haConfigured ? (haUp ? bedroomFanState() : null) : demo.bedroomFan,
     // Home Assistant down while the range was on: the chip keeps saying "last seen on"

@@ -199,7 +199,10 @@ Page 2 shows every Google calendar Home Assistant has (`calendars: ['*']` in
 `src/config/home.ts`; list names instead to pick, or add names to `hiddenCalendars`).
 Each calendar gets its own color; pin one in `calendarColors`. The chips above the
 calendar hide or show a calendar on that screen only. The status bar shows events from
-`statusBar.calendars` (Family). Tapping an event shows its details and a Google map of
+the calendars switched on in **Settings → Calendar → Available calendars** (saved on the
+Lenovo, every screen follows). The first time, only `statusBar.calendars` (Family) is on;
+after that, a calendar Panel hasn't seen before starts **on** (it shows up within 5 minutes),
+so turn it off there if you don't want its chips. Tapping an event shows its details and a Google map of
 its location; maps always open in Google Maps.
 
 **Times (1.7.0):** type into the start or end box ("1030a", "2:15 pm", "14:00") or tap the hour,

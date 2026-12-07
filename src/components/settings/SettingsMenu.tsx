@@ -6,6 +6,7 @@ import { useHome } from '../../lib/useHome'
 import { SCREENSAVER_PREVIEW_EVENT } from '../IdleOverlay'
 import { SystemInfo } from './SystemInfo'
 import { HolidaySection } from './HolidaySection'
+import { AvailableCalendars, CalendarSection } from './CalendarSection'
 
 // Panel's Settings menu (1.27.0): slides out from the right, opened by the gear
 // in the page header. Everything here is saved on the Lenovo the moment it
@@ -17,12 +18,14 @@ const WAITS = [1, 2, 5, 10, 15]
 
 export function SettingsMenu({ onClose }: { onClose: () => void }) {
   const [systemOpen, setSystemOpen] = useState(false)
+  // 1.38.0: Settings → Calendar → Available calendars opens as its own page inside the menu
+  const [page, setPage] = useState<'main' | 'calendars'>('main')
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') (systemOpen ? setSystemOpen(false) : onClose()) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') (systemOpen ? setSystemOpen(false) : page !== 'main' ? setPage('main') : onClose()) }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [onClose, systemOpen])
+  }, [onClose, systemOpen, page])
 
   return createPortal(
     <>
@@ -37,12 +40,17 @@ export function SettingsMenu({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-6 pb-4">
-          <ScreensaverSection />
-          <HolidaySection icon={<Snowflake size={18} strokeWidth={1.7} />} />
-          <WeatherSection />
-          <RoborockSection />
-        </div>
+        {page === 'calendars' ? (
+          <AvailableCalendars onBack={() => setPage('main')} />
+        ) : (
+          <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-6 pb-4">
+            <ScreensaverSection />
+            <HolidaySection icon={<Snowflake size={18} strokeWidth={1.7} />} />
+            <CalendarSection onOpenList={() => setPage('calendars')} />
+            <WeatherSection />
+            <RoborockSection />
+          </div>
+        )}
 
         <div className="border-t border-[#222b34] px-6 pb-4 pt-3">
           <button onClick={() => setSystemOpen(true)}
