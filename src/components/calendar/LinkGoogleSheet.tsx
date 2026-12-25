@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { ExternalLink, Link2, X } from 'lucide-react'
+import { useState } from 'react'
+import { ExternalLink, Link2 } from 'lucide-react'
+import { Sheet } from '../Sheet'
 import type { CalendarWrite } from '../../types'
 
 /**
@@ -12,12 +13,6 @@ export function LinkGoogleSheet({ status, onLinked, onClose }: { status: Calenda
   const [pasted, setPasted] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [onClose])
 
   async function call(path: string, body?: unknown) {
     const res = await fetch(`/api/gcal/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
@@ -46,55 +41,42 @@ export function LinkGoogleSheet({ status, onLinked, onClose }: { status: Calenda
     try { await call('link-finish', { pasted }); onLinked() } catch (e) { setError(e instanceof Error ? e.message : 'That didn’t work') } finally { setBusy(false) }
   }
 
-  const step = 'grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3 text-[15px] leading-relaxed'
-  const num = 'flex h-[26px] w-[26px] items-center justify-center rounded-full bg-calendar-dim text-[13px] font-semibold text-calendar'
+  const step = 'grid grid-cols-[36px_minmax(0,1fr)] items-start gap-4 text-[17px] leading-relaxed'
+  const num = 'flex h-9 w-9 items-center justify-center rounded-full bg-lift-strong font-semibold'
+  const go = 'flex h-14 w-fit items-center gap-2.5 rounded-full bg-ink px-6 text-[17px] font-semibold text-on-ink disabled:opacity-40'
 
   return (
-    <div className="sheet-backdrop fixed inset-0 z-40 flex items-end justify-center bg-black/55" onClick={onClose}>
-      <div role="dialog" aria-modal aria-label="Link Google Calendar"
-        className="sheet-up flex max-h-[94vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-3xl border border-b-0 border-edge bg-surface-raised px-5 pb-7 pt-3 shadow-[0_-16px_40px_rgba(0,0,0,0.5)]"
-        onClick={(e) => e.stopPropagation()}>
-        <div className="h-1 w-11 shrink-0 self-center rounded-full bg-[#3a4652]" />
-        <div className="-ml-3 flex items-center gap-2">
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full text-ink-dim hover:bg-surface hover:text-ink"><X size={20} /></button>
-          <h2 className="font-display text-base font-semibold">Link Google Calendar</h2>
-        </div>
-        <p className="text-sm leading-relaxed text-[#c5ced6]">One-time step so Panel can add, edit and delete events. Reading events still comes from Home Assistant, as now.</p>
-        {status.problem && <p className="rounded-xl border border-[#f0b24a] bg-[#2a2418] px-3.5 py-2.5 text-sm">{status.problem}</p>}
+    <Sheet title="Link Google Calendar" subtitle="Once, so Panel can add, edit and delete events" wide={false} top onClose={onClose}>
+      {status.problem && <p className="rounded-[22px] bg-amber-dim px-5 py-3.5 text-[17px] font-semibold">{status.problem}</p>}
 
-        {!status.configured ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-edge bg-surface p-4 text-sm leading-relaxed">
-            <p className="font-semibold">First, a Google sign-in key for Panel (once):</p>
-            <div className={step}><span className={num}>1</span><span>In Google Cloud Console, open the <b>Home Assistant Dashboard</b> project → APIs &amp; Services → Credentials.</span></div>
-            <div className={step}><span className={num}>2</span><span>Create credentials → OAuth client ID → type <b>Desktop app</b>, name it “Panel”.</span></div>
-            <div className={step}><span className={num}>3</span><span>In Home Assistant: Settings → Apps → Panel → Configuration, paste the <b>Client ID</b> and <b>Client secret</b> into google_client_id and google_client_secret, Save, then restart Panel.</span></div>
+      {!status.configured ? (
+        <div className="flex flex-col gap-4 rounded-[26px] bg-lift p-5 text-[17px] leading-relaxed">
+          <p className="font-semibold">First, a Google sign-in key for Panel (once):</p>
+          <div className={step}><span className={num}>1</span><span>In Google Cloud Console, open the <b>Home Assistant Dashboard</b> project → APIs &amp; Services → Credentials.</span></div>
+          <div className={step}><span className={num}>2</span><span>Create credentials → OAuth client ID → type <b>Desktop app</b>, name it “Panel”.</span></div>
+          <div className={step}><span className={num}>3</span><span>In Home Assistant: Settings → Apps → Panel → Configuration, paste the <b>Client ID</b> and <b>Client secret</b> into google_client_id and google_client_secret, Save, then restart Panel.</span></div>
+        </div>
+      ) : (
+        <>
+          <div className={step}>
+            <span className={num}>1</span>
+            <span className="flex flex-col gap-3">
+              <span>Open Google’s sign-in, pick your account and allow Calendar.</span>
+              <button type="button" onClick={open} className={go}><ExternalLink size={20} aria-hidden />{opened ? 'Open it again' : 'Open Google sign-in'}</button>
+            </span>
           </div>
-        ) : (
-          <>
-            <div className={step}>
-              <span className={num}>1</span>
-              <span className="flex flex-col gap-2.5">
-                <span>Open Google’s sign-in, pick your account and allow Calendar.</span>
-                <button type="button" onClick={open} className="flex h-11 w-fit items-center gap-2 rounded-full bg-calendar px-5 text-sm font-semibold text-bg hover:opacity-90">
-                  <ExternalLink size={16} /> {opened ? 'Open it again' : 'Open Google sign-in'}
-                </button>
-              </span>
-            </div>
-            <div className={step}>
-              <span className={num}>2</span>
-              <span className="flex flex-col gap-2.5">
-                <span>Google finishes on a page that <b>won’t load</b> (it starts with 127.0.0.1). That’s expected — copy that page’s whole address and paste it here.</span>
-                <input value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="http://127.0.0.1:8099/google-linked?…" aria-label="Address from Google"
-                  className="h-11 w-full rounded-[10px] border border-[#33404c] bg-surface px-3 font-mono text-[13px] text-ink outline-none placeholder:text-ink-faint focus:border-calendar" />
-                <button type="button" onClick={finish} disabled={busy || !pasted.trim()} className="flex h-11 w-fit items-center gap-2 rounded-full bg-calendar px-5 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-40">
-                  <Link2 size={16} /> {busy ? 'Linking…' : 'Link'}
-                </button>
-              </span>
-            </div>
-          </>
-        )}
-        {error && <p role="alert" className="rounded-xl border border-[#f0b24a] bg-[#2a2418] px-3.5 py-2.5 text-sm">{error}</p>}
-      </div>
-    </div>
+          <div className={step}>
+            <span className={num}>2</span>
+            <span className="flex flex-col gap-3">
+              <span>Google finishes on a page that <b>won’t load</b> (it starts with 127.0.0.1). That’s expected. Copy that page’s whole address and paste it here.</span>
+              <input value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="http://127.0.0.1:8099/google-linked?…" aria-label="Address from Google"
+                className="h-15 w-full rounded-[22px] bg-lift px-5 text-[17px] text-ink outline-none placeholder:text-ink-dim focus:outline-3 focus:outline-ink" />
+              <button type="button" onClick={finish} disabled={busy || !pasted.trim()} className={go}><Link2 size={20} aria-hidden />{busy ? 'Linking…' : 'Link'}</button>
+            </span>
+          </div>
+        </>
+      )}
+      {error && <p role="alert" className="rounded-[22px] bg-amber-dim px-5 py-3.5 text-[17px] font-semibold">{error}</p>}
+    </Sheet>
   )
 }

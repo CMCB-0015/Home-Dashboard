@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useHome } from '../lib/useHome'
 
@@ -11,13 +12,14 @@ export function Notice() {
     return () => clearTimeout(t)
   }, [notice, clearNotice])
   if (!notice) return null
-  return (
-    <div role="status" className="fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
-      <div className="flex max-w-md items-start gap-3 rounded-xl border border-edge bg-surface-raised px-4 py-3 text-sm text-ink shadow-2xl shadow-black/50">
-        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-critical" />
-        <span className="flex-1">{notice}</span>
-        <button onClick={clearNotice} aria-label="Dismiss" className="text-ink-faint hover:text-ink"><X size={16} /></button>
+  return createPortal(
+    <div role="status" className="pointer-events-none fixed inset-x-3 bottom-5 z-[70] flex justify-center">
+      <div className="pointer-events-auto flex min-h-16 max-w-[640px] items-center gap-4 rounded-[32px] bg-ink py-2 pl-7 pr-2 text-[17px] font-medium text-on-ink shadow-[0_14px_44px_rgba(0,0,0,.35)]">
+        <span className="h-3 w-3 shrink-0 rounded-full bg-critical" aria-hidden />
+        <span className="flex-1 leading-snug">{notice}</span>
+        <button type="button" onClick={clearNotice} aria-label="Dismiss" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full active:bg-on-ink/15"><X size={22} strokeWidth={2.4} aria-hidden /></button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

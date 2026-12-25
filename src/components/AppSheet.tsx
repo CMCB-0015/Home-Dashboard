@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type React from 'react'
+import { createPortal } from 'react-dom'
 import { ExternalLink, Loader2, X } from 'lucide-react'
 
 /**
@@ -12,7 +13,7 @@ import { ExternalLink, Loader2, X } from 'lucide-react'
  * frame-ancestors lists http://192.168.86.207:8099). If one ever refuses, the
  * small open-in-browser button is the way out.
  */
-export function AppSheet({ url, title, subtitle, icon, background = 'var(--color-bg)', onClose }:
+export function AppSheet({ url, title, subtitle, icon, background = 'var(--color-surface)', onClose }:
   { url: string; title: string; subtitle?: string; icon?: ReactNode; background?: string; onClose: () => void }) {
   const [loaded, setLoaded] = useState(false)
   const [drag, setDrag] = useState(0)
@@ -37,32 +38,24 @@ export function AppSheet({ url, title, subtitle, icon, background = 'var(--color
     else setDrag(0)
   }
 
-  return (
-    <div className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/60 md:px-6 md:pt-5" onClick={onClose}>
+  const round = 'flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-lift active:bg-lift-strong'
+  return createPortal(
+    <div data-sheet className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-scrim fit:px-7 fit:pt-6" onClick={(e) => { e.stopPropagation(); onClose() }}>
       <div role="dialog" aria-modal aria-label={title}
-        className="sheet-up flex h-full w-full max-w-[1400px] flex-col overflow-hidden border-edge bg-surface shadow-[0_-16px_40px_rgba(0,0,0,0.5)] md:rounded-t-3xl md:border md:border-b-0"
+        className="sheet-up flex h-full w-full max-w-[1444px] flex-col overflow-hidden bg-surface text-ink shadow-[0_-10px_70px_rgba(0,0,0,.35)] fit:rounded-t-[34px]"
         style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : 'transform 0.2s ease-out' }}
         onClick={(e) => e.stopPropagation()}>
-        <div className="flex shrink-0 cursor-grab touch-none flex-col border-b border-edge" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <div className="h-1 w-11 self-center rounded-full bg-[#3a4652] mt-2" aria-hidden />
-          <div className="flex items-center gap-3 py-1.5 pl-5 pr-3">
-            {icon}
-            <h2 className="font-display text-[17px] font-semibold">{title}</h2>
-            {subtitle && <span className="truncate text-[13px] text-ink-dim">{subtitle}</span>}
-            <a href={url} target="_blank" rel="noreferrer" aria-label={`Open ${title} in the browser`}
-              className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-faint hover:bg-surface-raised hover:text-ink">
-              <ExternalLink size={17} aria-hidden />
-            </a>
-            <button onClick={onClose} aria-label={`Close ${title}`}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-raised text-ink hover:bg-[#252e38]">
-              <X size={19} aria-hidden />
-            </button>
-          </div>
+        <div className="flex shrink-0 cursor-grab touch-none items-center gap-3 p-3 pl-5 fit:pl-7" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          {icon}
+          <h2 className="shrink-0 font-display text-[24px] font-semibold tracking-tight">{title}</h2>
+          {subtitle && <span className="truncate pl-2 text-[17px] text-ink-dim">{subtitle}</span>}
+          <a href={url} target="_blank" rel="noreferrer" aria-label={`Open ${title} in the browser`} className={`${round} ml-auto text-ink-dim`}><ExternalLink size={22} strokeWidth={2.1} aria-hidden /></a>
+          <button type="button" onClick={onClose} aria-label={`Close ${title}`} className={round}><X size={26} strokeWidth={2.3} aria-hidden /></button>
         </div>
         <div className="relative min-h-0 flex-1" style={{ background }}>
           {!loaded && (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-ink-dim">
-              <Loader2 size={18} className="animate-spin" aria-hidden />Loading {title}…
+            <div className="absolute inset-0 flex items-center justify-center gap-3 text-[20px]" style={{ color: background.startsWith('#') ? '#c9d3e4' : 'var(--color-ink-dim)' }}>
+              <Loader2 size={24} className="animate-spin" aria-hidden />Loading {title}…
             </div>
           )}
           <iframe src={url} title={title} onLoad={() => setLoaded(true)}
@@ -70,6 +63,7 @@ export function AppSheet({ url, title, subtitle, icon, background = 'var(--color
             className="absolute inset-0 h-full w-full border-0" style={{ opacity: loaded ? 1 : 0, transition: 'opacity 0.2s' }} />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

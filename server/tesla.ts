@@ -316,8 +316,8 @@ export function teslaNotes(): { found: Record<string, string>; missing: string[]
 export interface TeslaCommand { action?: string; value?: unknown; seat?: string; level?: number; enabled?: boolean; time?: string }
 
 const need = (s: HAState | undefined, what: string): HAState => {
-  if (!s) throw new Error(`${what} isn't in Home Assistant — check the Teslemetry entities`)
-  if (s.state === 'unavailable') throw new Error(`${what} is unavailable right now — the car may be out of reach`)
+  if (!s) throw new Error(`${what} isn't in Home Assistant. Check the Teslemetry entities`)
+  if (s.state === 'unavailable') throw new Error(`${what} is unavailable right now. The car may be out of reach`)
   return s
 }
 

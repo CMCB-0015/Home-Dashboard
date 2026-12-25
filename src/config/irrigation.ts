@@ -1,5 +1,5 @@
 // ── Irrigation quick runs ───────────────────────────────────────────────────
-// The one-tap buttons on the Irrigation card. Edit this list to change them.
+// The one-tap buttons on the Irrigation tile. Edit this list to change them.
 //
 // Names are matched loosely against what's in the Rachio app (capitals,
 // spaces and a trailing "s" don't matter). If a name doesn't match exactly
@@ -11,12 +11,6 @@
 // Pausing a running zone uses PAUSE_MINUTES (Rachio allows up to 60).
 
 export const PAUSE_MINUTES = 60
-
-/** Time buttons in the hold-to-set panel */
-export const QUICK_MINUTES = [2, 5, 10, 15]
-
-/** Decorative rain on the card while a zone waters. false = plain card. */
-export const RAIN_EFFECT = true
 
 export interface QuickRunConfig {
   id: string

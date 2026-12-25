@@ -108,19 +108,24 @@ async function fromOpenMeteo(lat: string, lon: string) {
   const q = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: '7',
     temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch',
-    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m',
-    hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,is_day,relative_humidity_2m,dew_point_2m,uv_index',
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
+    hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,is_day,relative_humidity_2m,dew_point_2m,uv_index,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max',
   })
 
   const [fRes, aRes] = await Promise.all([
     fetch(`${env('OPEN_METEO_URL') ?? 'https://api.open-meteo.com/v1/forecast'}?${q}`, { signal: AbortSignal.timeout(15_000) }),
-    fetch(`${env('OPEN_METEO_AQ_URL') ?? 'https://air-quality-api.open-meteo.com/v1/air-quality'}?latitude=${lat}&longitude=${lon}&current=us_aqi`, { signal: AbortSignal.timeout(15_000) }).catch(() => null),
+    fetch(`${env('OPEN_METEO_AQ_URL') ?? 'https://air-quality-api.open-meteo.com/v1/air-quality'}?latitude=${lat}&longitude=${lon}&current=us_aqi&hourly=us_aqi&timezone=auto&forecast_days=7`, { signal: AbortSignal.timeout(15_000) }).catch(() => null),
   ])
   if (!fRes.ok) throw new Error(`Open-Meteo returned ${fRes.status}`)
   const f = await fRes.json()
-  const aqi = aRes && aRes.ok ? ((await aRes.json().catch(() => null))?.current?.us_aqi ?? null) : null
-  return { f, aqi }
+  const air = aRes && aRes.ok ? await aRes.json().catch(() => null) : null
+  // Air quality by the hour, put on the same hours as the forecast (by their local time)
+  if (Array.isArray(air?.hourly?.time) && Array.isArray(air.hourly.us_aqi)) {
+    const at = new Map<string, number>(air.hourly.time.map((t: string, i: number) => [t, air.hourly.us_aqi[i]]))
+    f.hourly.us_aqi = f.hourly.time.map((t: string) => at.get(t) ?? null)
+  }
+  return { f, aqi: air?.current?.us_aqi ?? null }
 }
 
 /** An Open-Meteo-shaped forecast (from Open-Meteo itself, or the NWS translated) → the card's weather */
@@ -148,6 +153,11 @@ function build(f: any, aqi: number | null, o: { name: string; lat: string; lon: 
     icon: describe(H.weather_code[i] ?? 0, H.is_day?.[i] === 1).icon,
     ...(typeof H.dew_point_2m?.[i] === 'number' ? { dewF: Math.round(H.dew_point_2m[i] * 10) / 10 } : {}),
     ...(typeof H.relative_humidity_2m?.[i] === 'number' ? { humidityPct: Math.round(H.relative_humidity_2m[i]) } : {}),
+    ...(typeof H.wind_speed_10m?.[i] === 'number' ? { windMph: Math.round(H.wind_speed_10m[i]) } : {}),
+    ...(typeof H.wind_direction_10m?.[i] === 'number' ? { windDir: compass(H.wind_direction_10m[i]) } : {}),
+    ...(typeof H.wind_gusts_10m?.[i] === 'number' ? { gustMph: Math.round(H.wind_gusts_10m[i]) } : {}),
+    ...(o.hasUv && typeof H.uv_index?.[i] === 'number' ? { uvIndex: Math.round(H.uv_index[i]) } : {}),
+    ...(typeof H.us_aqi?.[i] === 'number' ? { aqi: Math.round(H.us_aqi[i]) } : {}),
   }))
 
   const D = f.daily
@@ -198,6 +208,7 @@ function build(f: any, aqi: number | null, o: { name: string; lat: string; lon: 
       dewPointF: Math.round(cur.dew_point_2m),
       windMph: Math.round(cur.wind_speed_10m),
       windDir: compass(cur.wind_direction_10m),
+      ...(typeof cur.wind_gusts_10m === 'number' ? { gustMph: Math.round(cur.wind_gusts_10m) } : {}),
       rainChancePct: f.hourly.precipitation_probability[nowIdx] ?? 0,
       ...(o.hasUv ? { uvIndex: Math.round(f.hourly.uv_index[nowIdx] ?? 0) } : {}),
       aqi: aqi === null ? null : Math.round(aqi),

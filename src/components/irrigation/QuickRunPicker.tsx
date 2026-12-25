@@ -1,19 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { CalendarDays, Clock, Plus, TriangleAlert, X } from 'lucide-react'
 import { MiniMonth, minLabel, parseTime } from '../calendar/EventEditor'
+import { Sheet } from '../Sheet'
 import type { IrrigationSummary } from '../../types'
 import { clearTimes, dayKey, inLabel, overlaps, timeOf, whenLabel, MINUTE } from './scheduled'
-
-const CYAN = 'var(--color-irrigation)'
-const cyan = (a: number) => `rgba(53, 194, 214, ${a})`
 
 /** Longest quick run per zone, in minutes (Connor: never more than an hour) */
 export const MAX_MINUTES = 60
 /** Where the wheel starts for a zone with no time of its own */
 export const DEFAULT_MINUTES = 10
 const SHORTCUTS = [2, 5, 10, 15, 30]
-const ROW = 36
+const ROW = 48
 
 // ── Minute wheel ──────────────────────────────────────────────────────────
 /**
@@ -51,20 +48,19 @@ export function MinuteWheel({ value, onChange, rows = 3 }: { value: number; onCh
   return (
     <div className="relative select-none" style={{ height: rows * ROW }}>
       {/* Selection band */}
-      <div className="pointer-events-none absolute inset-x-3 rounded-[10px] border" style={{ top: pad, height: ROW, background: cyan(0.12), borderColor: cyan(0.35) }} />
+      <div className="pointer-events-none absolute inset-x-0 rounded-[18px] bg-lift" style={{ top: pad, height: ROW }} />
       <div ref={ref} onScroll={onScroll} tabIndex={0} role="spinbutton" aria-label="Run time in minutes"
         aria-valuemin={1} aria-valuemax={MAX_MINUTES} aria-valuenow={value} aria-valuetext={`${value} minutes`}
         onKeyDown={(e) => {
           if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); onChange(Math.max(1, value - 1)) }
           if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); onChange(Math.min(MAX_MINUTES, value + 1)) }
         }}
-        className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-irrigation)]"
+        className="no-scrollbar relative h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-[18px] outline-none focus-visible:outline-3 focus-visible:outline-ink"
         style={{ paddingTop: pad, paddingBottom: pad, maskImage: 'linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent)', WebkitMaskImage: 'linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent)' }}>
         {Array.from({ length: MAX_MINUTES }, (_, k) => k + 1).map((m) => (
           <button key={m} type="button" tabIndex={-1} onClick={() => onChange(m)} aria-hidden
-            className="flex w-full snap-center items-center justify-center gap-2 font-mono"
-            style={{ height: ROW, fontSize: m === value ? 22 : 18, color: m === value ? 'var(--color-ink)' : 'var(--color-ink-faint)' }}>
-            {m}{m === value && <span className="font-sans text-xs text-ink-dim">min</span>}
+            className={`flex w-full snap-center items-baseline justify-center gap-2 font-display font-semibold ${m === value ? 'text-[34px]' : 'text-[24px] text-ink-faint'}`} style={{ height: ROW, lineHeight: `${ROW}px` }}>
+            {m}{m === value && <span className="font-body text-[17px] font-medium text-ink-dim">min</span>}
           </button>
         ))}
       </div>
@@ -109,85 +105,72 @@ export function QuickRunPicker({ zones, first, firstRows, onStart, onSchedule, s
   const multi = rows.length > 1
 
   return (
-    <div className="flex flex-col gap-2.5">
-      {/* The run: one row per zone; tap a row to set its time on the wheel */}
-      {multi && (
-        <ol className="flex flex-col gap-1" aria-label="Zones in this quick run">
-          {rows.map((r, k) => (
-            <li key={r.zoneId} className="flex items-center gap-1.5">
-              <button type="button" onClick={() => setSel(k)} aria-pressed={k === sel}
-                className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] border px-3 text-left text-[13px]"
-                style={k === sel ? { background: cyan(0.12), borderColor: CYAN } : { background: 'var(--color-surface)', borderColor: 'var(--color-edge)' }}>
-                <span className="font-mono text-[11px] text-ink-faint">{k + 1}</span>
-                <span className="min-w-0 flex-1 truncate font-medium">{name(r.zoneId)}</span>
-                <span className="font-mono text-xs" style={{ color: k === sel ? CYAN : 'var(--color-ink-dim)' }}>{r.minutes}m</span>
-              </button>
-              <button type="button" aria-label={`Remove ${name(r.zoneId)}`}
-                onClick={() => { setRows((rs) => rs.filter((_, j) => j !== k)); setSel((s) => (s >= k ? Math.max(0, s - 1) : s)) }}
-                className="flex h-10 w-9 shrink-0 items-center justify-center text-ink-faint hover:text-ink"><X size={16} /></button>
-            </li>
-          ))}
-        </ol>
-      )}
+    // Starting later: how long on the left, when on the right, so it all fits without scrolling
+    <div data-wide={later || undefined} className={later ? 'grid gap-x-9 gap-y-5 fit:grid-cols-2' : 'flex flex-col gap-3'}>
+      <div className="flex flex-col gap-3">
+        {/* The run: one row per zone; tap a row to set its time on the wheel */}
+        {multi && (
+          <ol className="flex flex-col gap-2" aria-label="Zones in this quick run">
+            {rows.map((r, k) => (
+              <li key={r.zoneId} className="flex items-center gap-1.5">
+                <button type="button" onClick={() => setSel(k)} aria-pressed={k === sel}
+                  className={`flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full px-5 text-left text-[17px] font-semibold ${k === sel ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong'}`}>
+                  <span className="opacity-70">{k + 1}</span>
+                  <span className="min-w-0 flex-1 truncate">{name(r.zoneId)}</span>
+                  <span>{r.minutes} min</span>
+                </button>
+                <button type="button" aria-label={`Remove ${name(r.zoneId)}`}
+                  onClick={() => { setRows((rs) => rs.filter((_, j) => j !== k)); setSel((s) => (s >= k ? Math.max(0, s - 1) : s)) }}
+                  className="flex h-14 w-12 shrink-0 items-center justify-center rounded-full text-ink-dim active:bg-lift"><X size={24} aria-hidden /></button>
+              </li>
+            ))}
+          </ol>
+        )}
 
-      {multi && <p className="-mb-1 text-xs text-ink-dim">Time for <span className="text-ink">{name(cur.zoneId)}</span></p>}
-      <MinuteWheel value={cur.minutes} onChange={setMin} rows={compact ? 3 : 5} />
-      <div className="grid grid-cols-5 gap-1.5">
-        {SHORTCUTS.map((m) => (
-          <button key={m} type="button" onClick={() => setMin(m)} aria-pressed={m === cur.minutes}
-            className="flex min-h-9 items-center justify-center rounded-[10px] border font-mono text-[12.5px]"
-            style={m === cur.minutes ? { background: cyan(0.18), borderColor: CYAN, color: CYAN } : { background: 'var(--color-surface)', borderColor: 'var(--color-edge)', color: 'var(--color-ink-dim)' }}>{m}</button>
-        ))}
+        {multi && <p className="-mb-1 px-1 text-[17px] text-ink-dim">Time for <b className="font-semibold text-ink">{name(cur.zoneId)}</b></p>}
+        <MinuteWheel value={cur.minutes} onChange={setMin} rows={compact ? 3 : 5} />
+        <div className="grid grid-cols-5 gap-1.5">
+          {SHORTCUTS.map((m) => (
+            <button key={m} type="button" onClick={() => setMin(m)} aria-pressed={m === cur.minutes} className={`h-14 rounded-full text-[17px] font-semibold ${m === cur.minutes ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong'}`}>{m}</button>
+          ))}
+        </div>
+
+        {/* Add another zone */}
+        {adding ? (
+          <div className="flex flex-col gap-2 rounded-[26px] bg-lift p-3">
+            <div className="flex items-center justify-between pl-2">
+              <p className="text-[17px] font-semibold">Then run</p>
+              <button type="button" onClick={() => setAdding(false)} aria-label="Cancel adding a zone" className="flex h-12 w-12 items-center justify-center rounded-full text-ink-dim active:bg-lift-strong"><X size={24} aria-hidden /></button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {left.map((z) => (
+                <button key={z.id} type="button"
+                  onClick={() => { setRows((rs) => [...rs, { zoneId: z.id, minutes: DEFAULT_MINUTES }]); setSel(rows.length); setAdding(false) }}
+                  className="h-14 rounded-full bg-lift-strong px-5 text-[17px] font-semibold active:opacity-80">{z.name}</button>
+              ))}
+            </div>
+          </div>
+        ) : left.length > 0 && (
+          <button type="button" onClick={() => setAdding(true)}
+            className="flex h-14 items-center justify-center gap-2 rounded-full bg-lift text-[17px] font-semibold active:bg-lift-strong">
+            <Plus size={22} strokeWidth={2.3} aria-hidden />Add another zone
+          </button>
+        )}
       </div>
 
-      {/* Add another zone */}
-      {adding ? (
-        <div className="flex flex-col gap-1.5 rounded-xl border border-edge bg-surface p-2">
-          <div className="flex items-center justify-between px-1">
-            <p className="text-xs font-medium text-ink-dim">Then run…</p>
-            <button type="button" onClick={() => setAdding(false)} aria-label="Cancel adding a zone" className="flex h-8 w-9 items-center justify-center text-ink-faint hover:text-ink"><X size={15} /></button>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {left.map((z) => (
-              <button key={z.id} type="button"
-                onClick={() => { setRows((rs) => [...rs, { zoneId: z.id, minutes: DEFAULT_MINUTES }]); setSel(rows.length); setAdding(false) }}
-                className="flex min-h-10 items-center rounded-[10px] border border-edge bg-surface-raised px-3 text-[13px] font-medium active:scale-[0.97]">{z.name}</button>
-            ))}
-          </div>
-        </div>
-      ) : left.length > 0 && (
-        <button type="button" onClick={() => setAdding(true)}
-          className="flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-edge text-[13px] font-medium text-ink-dim hover:text-ink">
-          <Plus size={15} />Add another zone
-        </button>
-      )}
-
-      {onSchedule && (
-        <>
-          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Starts</p>
-          <div role="radiogroup" aria-label="When to start" className="grid grid-cols-2 rounded-xl border border-edge bg-surface p-[3px]">
-            {([false, true] as const).map((v) => (
-              <button key={String(v)} type="button" role="radio" aria-checked={later === v} onClick={() => setLater(v)}
-                className="flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] text-[13.5px] font-medium transition-colors"
-                style={later === v ? { background: 'var(--color-edge)', color: 'var(--color-ink)' } : { color: 'var(--color-ink-dim)' }}>
-                {v ? <><Clock size={14} />Start at…</> : 'Now'}
-              </button>
-            ))}
-          </div>
-          {later && <StartAt value={at} onChange={setAt} summary={summary} minutes={total} editId={editId} />}
-        </>
-      )}
-
-      {later && onSchedule ? (
-        <button type="button" disabled={!startOk(at)} onClick={() => onSchedule(rows, at)}
-          className="min-h-12 rounded-xl text-sm font-semibold text-bg active:scale-[0.98] disabled:opacity-40" style={{ background: CYAN }}>
-          {editId ? 'Save' : 'Schedule'}{multi ? ` ${rows.length} zones` : ''} · {whenLabel(at)}
-        </button>
-      ) : (
-        <button type="button" onClick={() => onStart(rows)} className="min-h-12 rounded-xl text-sm font-semibold text-bg active:scale-[0.98]" style={{ background: CYAN }}>
-          {editId ? `Start now · ${total} min` : multi ? `Start ${rows.length} zones · ${total} min` : `Start ${compact ? '' : `${name(cur.zoneId)} `}· ${cur.minutes} min`}
-        </button>
-      )}
+      <div className="flex flex-col gap-3">
+        {onSchedule && <When later={later} onChange={setLater} />}
+        {later && onSchedule && <StartAt value={at} onChange={setAt} summary={summary} minutes={total} editId={editId} />}
+        {later && onSchedule ? (
+          <button type="button" disabled={!startOk(at)} onClick={() => onSchedule(rows, at)} className="mt-auto h-16 rounded-full bg-ink px-6 text-[20px] font-semibold text-on-ink disabled:opacity-40">
+            {editId ? 'Save' : 'Schedule'}{multi ? ` ${rows.length} zones` : ''} for {whenLabel(at)}
+          </button>
+        ) : (
+          <button type="button" onClick={() => onStart(rows)} className="h-16 rounded-full bg-ink px-6 text-[20px] font-semibold text-on-ink">
+            {editId ? `Start now, ${total} min` : multi ? `Start ${rows.length} zones, ${total} min` : `Start${compact ? '' : ` ${name(cur.zoneId)}`}, ${cur.minutes} min`}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -210,30 +193,35 @@ export function SchedulePicker({ zoneNames, minutes, onStart, onSchedule, summar
   const [later, setLater] = useState(initialAt !== undefined)
   const [at, setAt] = useState<number>(() => initialAt ?? defaultStart())
   return (
-    <div className="flex flex-col gap-2.5">
-      <p className="text-[13px] text-ink-dim">{zoneNames.length ? zoneNames.join(', ') : 'The whole schedule'}{minutes ? ` · ~${minutes} min` : ''}</p>
-      <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Starts</p>
-      <div role="radiogroup" aria-label="When to start" className="grid grid-cols-2 rounded-xl border border-edge bg-surface p-[3px]">
-        {([false, true] as const).map((v) => (
-          <button key={String(v)} type="button" role="radio" aria-checked={later === v} onClick={() => setLater(v)}
-            className="flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] text-[13.5px] font-medium transition-colors"
-            style={later === v ? { background: 'var(--color-edge)', color: 'var(--color-ink)' } : { color: 'var(--color-ink-dim)' }}>
-            {v ? <><Clock size={14} />Start at…</> : 'Now'}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-col gap-3">
+      <p className="px-1 text-[17px] text-ink-dim">{zoneNames.length ? zoneNames.join(', ') : 'The whole schedule'}{minutes ? `, ~${minutes} min` : ''}</p>
+      <When later={later} onChange={setLater} />
       {later && <StartAt value={at} onChange={setAt} summary={summary} minutes={minutes ?? 10} editId={editId}
         note={minutes ? `done ~${timeOf(at + minutes * MINUTE)}` : undefined} />}
       {later ? (
         <button type="button" disabled={!startOk(at)} onClick={() => onSchedule(at)}
-          className="min-h-12 rounded-xl text-sm font-semibold text-bg active:scale-[0.98] disabled:opacity-40" style={{ background: CYAN }}>
-          {editId ? 'Save' : 'Schedule'} · {whenLabel(at)}
+          className="h-16 rounded-full bg-ink px-6 text-[20px] font-semibold text-on-ink disabled:opacity-40">
+          {editId ? 'Save' : 'Schedule'} for {whenLabel(at)}
         </button>
       ) : (
-        <button type="button" onClick={onStart} className="min-h-12 rounded-xl text-sm font-semibold text-bg active:scale-[0.98]" style={{ background: CYAN }}>
-          {editId ? 'Start now' : 'Start'}{minutes ? ` · ~${minutes} min` : ''}
+        <button type="button" onClick={onStart} className="h-16 rounded-full bg-ink px-6 text-[20px] font-semibold text-on-ink disabled:opacity-40">
+          {editId ? 'Start now' : 'Start'}{minutes ? `, ~${minutes} min` : ''}
         </button>
       )}
+    </div>
+  )
+}
+
+/** Now, or at a set time */
+export function When({ later, onChange }: { later: boolean; onChange: (later: boolean) => void }) {
+  return (
+    <div role="radiogroup" aria-label="When to start" className="flex rounded-full bg-lift p-1">
+      {([false, true] as const).map((v) => (
+        <button key={String(v)} type="button" role="radio" aria-checked={later === v} onClick={() => onChange(v)}
+          className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[17px] font-semibold ${later === v ? 'bg-ink text-on-ink' : 'text-ink-dim'}`}>
+          {v ? <><Clock size={20} strokeWidth={2.2} aria-hidden />Later</> : 'Now'}
+        </button>
+      ))}
     </div>
   )
 }
@@ -254,16 +242,13 @@ const withMin = (t: number, min: number) => { const d = new Date(t); d.setHours(
 
 /**
  * Day buttons (today + the next 4, a calendar for further out) and a time you can
- * type ("6a", "545p") or pick (hour, minute, AM / PM) — the calendar editor's
- * picker in the irrigation color. Warns when the run would overlap a Rachio run
+ * type ("6a", "545p") or pick (hour, minute, AM / PM), like the calendar editor's
+ * picker. Warns when the run would overlap a Rachio run
  * or another scheduled quick run, with the nearest clear times one tap away.
  */
-export function StartAt({ value, onChange, summary, minutes, editId, color = CYAN, note }: { value: number; onChange: (t: number) => void; summary?: IrrigationSummary; minutes: number; editId?: string
-  /** Accent (irrigation cyan by default; the vacuum uses white) */
-  color?: string
+export function StartAt({ value, onChange, summary, minutes, editId, note }: { value: number; onChange: (t: number) => void; summary?: IrrigationSummary; minutes: number; editId?: string
   /** Extra words after "Tomorrow 7:00 AM · in 20 h" (e.g. the estimated finish) */
   note?: string }) {
-  const tintC = (a: number) => `color-mix(in srgb, ${color} ${Math.round(a * 100)}%, transparent)`
   const [month, setMonth] = useState(false)
   const [typed, setTyped] = useState<string | null>(null)
   const today = dayKey(Date.now())
@@ -276,35 +261,34 @@ export function StartAt({ value, onChange, summary, minutes, editId, color = CYA
   const tooFar = value > Date.now() + AHEAD_DAYS * 86_400_000
   const clash = summary && !past ? overlaps(summary, value, minutes, editId) : []
   const fix = summary && clash.length ? clearTimes(summary, value, minutes, editId) : null
-  const chip = (on: boolean) => on
-    ? { background: tintC(0.16), borderColor: color, color, fontWeight: 600 }
-    : { background: 'var(--color-surface)', borderColor: 'var(--color-edge)', color: 'var(--color-ink)' }
-  const cell = 'min-h-9 rounded-[9px] border font-mono text-[13px] transition-colors'
+  const pick = (on: boolean) => (on ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong')
+  const cell = (on: boolean) => `h-12 rounded-full text-[17px] font-semibold ${pick(on)}`
+  const dayBtn = (on: boolean) => `flex h-16 flex-1 flex-col items-center justify-center rounded-[22px] px-2 text-[17px] font-semibold leading-tight ${pick(on)}`
   const nearestHour = (h: number) => { const am = (h % 12) * 60 + mi, p = am + 720; return Math.abs(am - v) <= Math.abs(p - v) ? am : p }
   const range = (o: { start: number; end: number }) => `${timeOf(o.start).replace(/ [AP]M$/, (new Date(o.start).getHours() >= 12) === (new Date(o.end).getHours() >= 12) ? '' : '$&')}–${timeOf(o.end)}`
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Day">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Day">
         {days.map((d, k) => {
           const key = dayKey(d), on = key === picked
           return (
             <button key={key} type="button" aria-pressed={on} onClick={() => { setMonth(false); onChange(withDay(value, key)) }}
-              className="flex min-h-11 flex-col items-center justify-center rounded-[10px] border px-2.5 text-[12.5px] leading-tight" style={chip(on)}>
+              className={dayBtn(on)}>
               {k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' })}
-              <span className="text-[11px] font-normal" style={{ color: on ? color : 'var(--color-ink-faint)' }}>{k < 2 ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }) : d.getDate()}</span>
+              <span className="text-[15px] font-medium opacity-75">{k < 2 ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }) : d.getDate()}</span>
             </button>
           )
         })}
         {!days.some((d) => dayKey(d) === picked) && (
-          <button type="button" aria-pressed onClick={() => setMonth((m) => !m)} className="flex min-h-11 flex-col items-center justify-center rounded-[10px] border px-2.5 text-[12.5px] leading-tight" style={chip(true)}>
-            {new Date(value).toLocaleDateString('en-US', { weekday: 'short' })}<span className="text-[11px] font-normal">{new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+          <button type="button" aria-pressed onClick={() => setMonth((m) => !m)} className={dayBtn(true)}>
+            {new Date(value).toLocaleDateString('en-US', { weekday: 'short' })}<span className="text-[15px] font-medium opacity-75">{new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
           </button>
         )}
         <button type="button" aria-label="Pick another date" aria-expanded={month} onClick={() => setMonth((m) => !m)}
-          className="flex min-h-11 w-11 items-center justify-center rounded-[10px] border" style={chip(month)}><CalendarDays size={17} /></button>
+          className={`flex h-16 w-14 shrink-0 items-center justify-center rounded-[22px] ${pick(month)}`}><CalendarDays size={24} strokeWidth={2.1} aria-hidden /></button>
       </div>
-      {month && <MiniMonth value={picked} min={today} color={color} onPick={(d) => { onChange(withDay(value, d)); setMonth(false) }} />}
+      {month && <MiniMonth value={picked} min={today} onPick={(d) => { onChange(withDay(value, d)); setMonth(false) }} />}
 
       <div className="flex items-center gap-2.5">
         <input value={typed ?? minLabel(v)} aria-label={`Start time: ${minLabel(v)}. Type a time or pick one`} inputMode="text" autoComplete="off" spellCheck={false}
@@ -312,40 +296,39 @@ export function StartAt({ value, onChange, summary, minutes, editId, color = CYA
           onChange={(e) => { setTyped(e.target.value); const m = parseTime(e.target.value); if (m !== null) onChange(withMin(value, m)) }}
           onBlur={() => setTyped(null)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur() } }}
-          className="h-11 w-[112px] rounded-[10px] border px-2 text-center font-mono text-[15px] text-ink outline-none"
-          style={{ borderColor: bad ? AMBER_C : color, background: 'var(--color-surface)' }} />
-        <span className="min-w-0 flex-1 text-xs font-semibold" aria-live="polite"
-          style={{ color: bad || past || tooFar ? AMBER_C : '#4fd18b' }}>
-          {bad ? 'Not a time yet' : past ? 'That time has passed' : tooFar ? 'Up to 14 days ahead' : `${whenLabel(value)} · ${inLabel(value)}${note ? ` · ${note}` : ''}`}
+          className="h-14 w-[126px] rounded-full bg-lift px-2 text-center text-[20px] font-semibold text-ink outline-none focus:outline-3 focus:outline-ink" style={{ boxShadow: bad ? `inset 0 0 0 3px ${AMBER_C}` : undefined }} />
+        <span className="min-w-0 flex-1 text-[17px] font-semibold" aria-live="polite"
+          style={{ color: bad || past || tooFar ? AMBER_C : 'var(--color-good)' }}>
+          {bad ? 'Not a time yet' : past ? 'That time has passed' : tooFar ? 'Up to 14 days ahead' : `${whenLabel(value)}, ${inLabel(value)}${note ? `, ${note}` : ''}`}
         </span>
       </div>
       <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Hour">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => {
           const on = (h24 % 12 || 12) === h
-          return <button type="button" key={h} aria-pressed={on} onClick={() => { setTyped(null); onChange(withMin(value, nearestHour(h))) }} className={cell} style={chip(on)}>{h}</button>
+          return <button type="button" key={h} aria-pressed={on} onClick={() => { setTyped(null); onChange(withMin(value, nearestHour(h))) }} className={cell(on)}>{h}</button>
         })}
       </div>
       <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Minute">
         {[0, 10, 15, 20, 30, 45].map((m) => {
           const on = mi === m
-          return <button type="button" key={m} aria-pressed={on} onClick={() => { setTyped(null); onChange(withMin(value, h24 * 60 + m)) }} className={cell} style={chip(on)}>:{String(m).padStart(2, '0')}</button>
+          return <button type="button" key={m} aria-pressed={on} onClick={() => { setTyped(null); onChange(withMin(value, h24 * 60 + m)) }} className={cell(on)}>:{String(m).padStart(2, '0')}</button>
         })}
       </div>
       <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="AM or PM">
         {(['AM', 'PM'] as const).map((x) => {
           const on = (x === 'PM') === pm
-          return <button type="button" key={x} role="radio" aria-checked={on} onClick={() => { setTyped(null); if (!on) onChange(withMin(value, v + (x === 'PM' ? 720 : -720))) }} className={`${cell} font-sans font-semibold`} style={chip(on)}>{x}</button>
+          return <button type="button" key={x} role="radio" aria-checked={on} onClick={() => { setTyped(null); if (!on) onChange(withMin(value, v + (x === 'PM' ? 720 : -720))) }} className={cell(on)}>{x}</button>
         })}
       </div>
 
       {clash.length > 0 && (
-        <div role="status" className="flex flex-col gap-2 rounded-xl border px-3 py-2.5 text-[12.5px]" style={{ borderColor: AMBER_C, background: 'rgba(242,193,78,0.08)' }}>
-          <p className="flex items-start gap-2"><TriangleAlert size={15} className="mt-px shrink-0" style={{ color: AMBER_C }} />
-            <span>Runs into {clash.map((o) => <span key={o.start} className="font-semibold">{o.name} <span className="font-mono font-normal">{range(o)}</span></span>).reduce<ReactNode[]>((acc, el, k) => (k ? [...acc, ', ', el] : [el]), [])}. It would wait for it to finish.</span></p>
+        <div role="status" className="flex flex-col gap-3 rounded-[22px] bg-amber-dim px-5 py-4 text-[17px]">
+          <p className="flex items-start gap-3"><TriangleAlert size={22} className="mt-px shrink-0 text-amber" aria-hidden />
+            <span>Runs into {clash.map((o) => <span key={o.start} className="font-semibold">{o.name} <span className="font-normal">{range(o)}</span></span>).reduce<ReactNode[]>((acc, el, k) => (k ? [...acc, ', ', el] : [el]), [])}. It would wait for it to finish.</span></p>
           {fix && (fix.after || fix.before) && (
             <div className="flex flex-wrap gap-1.5">
-              {fix.before && <button type="button" onClick={() => { setTyped(null); onChange(fix.before!) }} className="min-h-9 rounded-[9px] border border-edge bg-surface px-3 font-medium">Start {whenLabel(fix.before)} <span className="text-ink-dim">(ends before)</span></button>}
-              {fix.after && <button type="button" onClick={() => { setTyped(null); onChange(fix.after!) }} className="min-h-9 rounded-[9px] border border-edge bg-surface px-3 font-medium">Start {whenLabel(fix.after)} <span className="text-ink-dim">(after it)</span></button>}
+              {fix.before && <button type="button" onClick={() => { setTyped(null); onChange(fix.before!) }} className="h-12 rounded-full bg-surface px-5 font-semibold active:opacity-80">Start {whenLabel(fix.before)} <span className="text-ink-dim">(ends before)</span></button>}
+              {fix.after && <button type="button" onClick={() => { setTyped(null); onChange(fix.after!) }} className="h-12 rounded-full bg-surface px-5 font-semibold active:opacity-80">Start {whenLabel(fix.after)} <span className="text-ink-dim">(after it)</span></button>}
             </div>
           )}
         </div>
@@ -354,32 +337,9 @@ export function StartAt({ value, onChange, summary, minutes, editId, color = CYA
   )
 }
 
-const AMBER_C = '#f2c14e'
+const AMBER_C = 'var(--color-amber)'
 
-/** Pop-up from the bottom of the screen, over a dimmed page (tap outside, X or Escape closes) */
-export function QuickRunSheet({ title, subtitle, eyebrow = 'Quick run', onClose, children }: { title: string; subtitle?: string; eyebrow?: string; onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [onClose])
-  // On top of everything (the card has its own stacking), so render at the page root
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/55" />
-      <div role="dialog" aria-label={`${eyebrow} · ${title}`}
-        className="sheet-up relative flex max-h-[92vh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-2xl border-t border-edge bg-surface-raised px-5 pb-5 pt-3 shadow-[0_-12px_24px_rgba(0,0,0,0.35)]">
-        <div className="h-1 w-9 shrink-0 self-center rounded-full bg-edge" />
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">{eyebrow}</p>
-            <p className="truncate font-display text-lg font-semibold">{title}</p>
-            {subtitle && <p className="text-xs text-ink-dim">{subtitle}</p>}
-          </div>
-          <button onClick={onClose} aria-label="Close" className="-mr-2 flex h-10 w-11 shrink-0 items-center justify-center text-ink-dim hover:text-ink"><X size={18} /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  , document.body)
+/** The pop-up around a quick run or a scheduled one */
+export function QuickRunSheet({ title, subtitle, eyebrow, onClose, children }: { title: string; subtitle?: string; eyebrow?: string; onClose: () => void; children: ReactNode }) {
+  return <Sheet title={title} subtitle={[eyebrow, subtitle].filter(Boolean).join(', ') || undefined} wide={false} onClose={onClose}>{children}</Sheet>
 }

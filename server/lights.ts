@@ -145,7 +145,7 @@ function bedtimeState(singles: { id: string; name: string }[]): BedtimeLamp {
   const base = { enabled: auto?.state === 'on', start, end, lastRun: (auto?.attributes.last_triggered as string | null) ?? null }
   if (ha.status !== 'connected') return { ...base, status: 'offline', message: "Can't reach Home Assistant" }
   if (auto) return { ...base, status: 'ready' }
-  if (!findLamp(singles)) return { ...base, status: 'no-lamp', message: `No light named "${HOME.bedtime.lamp}" — check src/config/home.ts` }
+  if (!findLamp(singles)) return { ...base, status: 'no-lamp', message: `No light named "${HOME.bedtime.lamp}". Check src/config/home.ts` }
   if (!findTv()) return { ...base, status: 'no-tv', message: 'Add the living room LG TV in Home Assistant first' }
   return { ...base, status: 'not-set-up' }
 }

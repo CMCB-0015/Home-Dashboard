@@ -3,20 +3,13 @@ import { useHome } from '../../lib/useHome'
 import { HOME } from '../../config/home'
 import type { Tesla } from '../../types'
 
-export const GREEN = '#4fd18b'
-export const BLUE = '#5aa2ff'
-export const RED = '#ff6b5e'
-export const AMBER = '#f2c14e'
-export const ACC = '#a7b4c2'
-export const DIM = '#8493a1'
-export const IDLE_BG = '#252e38'
-export const OFF_BAR = '#3a4652'
+export const GREEN = 'var(--color-good)'
+export const BLUE = 'var(--color-temp-low)'
+export const RED = 'var(--color-temp-high)'
+export const AMBER = 'var(--color-amber)'
 
-/** rgba() from a #rrggbb color */
-export const tint = (hex: string, a: number) => {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`
-}
+/** Any color (a theme variable too), see-through */
+export const tint = (color: string, a: number) => `color-mix(in srgb, ${color} ${a * 100}%, transparent)`
 
 /** How a command's progress is tracked: which button it belongs to, and how to tell it has happened */
 export interface ActOptions {

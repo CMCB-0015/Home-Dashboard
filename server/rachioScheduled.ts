@@ -108,7 +108,7 @@ async function tick() {
         const msg = e instanceof Error ? e.message : String(e)
         r.failingSince ??= now
         if (now - r.failingSince > RETRY_MAX_MS) { r.state = 'missed'; r.reason = `Couldn’t start: ${msg}` }
-        else { r.state = 'waiting'; r.reason = 'Retrying — Rachio didn’t answer' }
+        else { r.state = 'waiting'; r.reason = 'Retrying. Rachio didn’t answer' }
         console.warn('[rachio] scheduled quick run failed to start:', msg)
         await save()
         break
@@ -134,7 +134,7 @@ export function scheduledQuickRuns(zoneNames: Map<string, string>): ScheduledQui
 
 function checkZones(list: unknown): Saved['zones'] {
   const rachio = latestRachio()
-  if (!rachio) throw new Error('Rachio isn’t connected yet — try again in a moment')
+  if (!rachio) throw new Error('Rachio isn’t connected yet. Try again in a moment')
   const known = new Set(rachio.zones.map((z) => z.id))
   const zones = (Array.isArray(list) ? list : []).map((z: any) => ({ zoneId: String(z?.zoneId ?? ''), minutes: Math.round(Number(z?.minutes)) }))
   if (!zones.length) throw new Error('Pick a zone to run')
@@ -150,7 +150,7 @@ function checkZones(list: unknown): Saved['zones'] {
 function checkTime(at: unknown): number {
   const t = typeof at === 'string' ? Date.parse(at) : Number(at)
   if (!Number.isFinite(t)) throw new Error('Pick a start time')
-  if (t < Date.now() + 30_000) throw new Error('That time has passed — pick a later one, or Now')
+  if (t < Date.now() + 30_000) throw new Error('That time has passed. Pick a later one, or Now')
   if (t > Date.now() + MAX_AHEAD_MS) throw new Error('Quick runs can be set up to 14 days ahead')
   return t
 }
@@ -165,7 +165,7 @@ async function checkSchedule(quickId: unknown) {
 }
 
 export async function scheduledCommand(action: string, b: { id?: string; zones?: unknown; quickId?: unknown; at?: unknown }): Promise<void> {
-  if (!loaded) throw new Error('Panel is still starting — try again in a moment')
+  if (!loaded) throw new Error('Panel is still starting. Try again in a moment')
   const find = () => { const r = runs.find((x) => x.id === b.id); if (!r) throw new Error('That scheduled run is gone (it may have just started)'); return r }
 
   if (action === 'add') {
@@ -176,7 +176,7 @@ export async function scheduledCommand(action: string, b: { id?: string; zones?:
   }
   if (action === 'update') {
     const r = find()
-    if (r.state === 'waiting') throw new Error('It’s already due and waiting to start — cancel it or start it now')
+    if (r.state === 'waiting') throw new Error('It’s already due and waiting to start. Cancel it or start it now')
     // A schedule run only changes its time (Rachio's schedule decides the zones)
     const what = r.quickId ? await checkSchedule(r.quickId) : { zones: checkZones(b.zones) }
     const at = checkTime(b.at)

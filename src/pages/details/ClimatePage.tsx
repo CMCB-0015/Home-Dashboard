@@ -1,54 +1,59 @@
-import { Minus, Plus } from 'lucide-react'
-import { useHome } from '../../lib/useHome'
-import { categories } from '../../lib/categories'
-import { DetailLayout } from '../../components/DetailLayout'
+import { Check, Flame, Leaf, Power, Snowflake, Thermometer } from 'lucide-react'
 import { Card } from '../../components/Card'
-import { Dial } from '../../components/Gauges'
-import { RoundButton } from '../../components/Buttons'
+import { DetailLayout } from '../../components/DetailLayout'
+import { useMissing } from '../../components/home/bits'
+import { ClimateTile, sinceText, useThermostat } from '../../components/home/ClimateTile'
+import { MODE_LABEL } from '../../lib/climate'
+import { dewFeel, dewPointF } from '../../lib/dew'
+import { useHome } from '../../lib/useHome'
 import type { ThermostatMode } from '../../types'
-import { MODE_LABEL, actionText, canAdjust, nudge, targetText } from '../../lib/climate'
 
-const cfg = categories.climate
-const DEFAULT_MODES: ThermostatMode[] = ['heat', 'cool', 'eco', 'off']
+const ORDER: ThermostatMode[] = ['heat', 'cool', 'heat_cool', 'eco', 'off']
+const LOOK: Record<ThermostatMode, { icon: typeof Flame; color: string; what: string }> = {
+  heat: { icon: Flame, color: 'var(--color-temp-high)', what: 'Keeps it from getting colder' },
+  cool: { icon: Snowflake, color: 'var(--color-temp-low)', what: 'Keeps it from getting warmer' },
+  heat_cool: { icon: Thermometer, color: 'var(--color-climate)', what: 'Keeps it between two temperatures' },
+  eco: { icon: Leaf, color: 'var(--color-good)', what: 'Your Nest’s saving temperatures' },
+  off: { icon: Power, color: 'var(--color-ink-dim)', what: '' },
+}
 
 export function ClimatePage() {
-  const { data, update, send } = useHome()
+  const { data } = useHome()
+  const missing = useMissing('climate')
+  const t = data?.thermostats[0]
+  const th = useThermostat(t)
   if (!data) return null
-  const adjust = (id: string, delta: number) => {
-    update((s) => ({ ...s, thermostats: s.thermostats.map((t) => (t.id === id ? nudge(t, delta) : t)) }))
-    void send('climate/set', { deviceId: id, delta })
-  }
-  const setMode = (id: string, mode: ThermostatMode) => {
-    update((s) => ({ ...s, thermostats: s.thermostats.map((t) => (t.id === id ? { ...t, mode } : t)) }))
-    void send('climate/set', { deviceId: id, mode })
-  }
+  if (missing || !t) return <DetailLayout title="Climate" subtitle={missing ?? 'Not connected yet'}><Card><p className="text-[17px] text-ink-dim">Add the Nest in Home Assistant and it shows up here.</p></Card></DetailLayout>
+  const out = data.weather?.current, dew = dewPointF(t.currentTempF, t.humidityPct)
+  const facts: [string, string, string?][] = [
+    ['Inside', `${t.currentTempF}°`], ['Humidity', `${t.humidityPct}%`],
+    ['Dew point', dew !== null ? `${dew}°` : '–', dew !== null ? dewFeel(dew) : undefined],
+    ['Outside', out ? `${Math.round(out.tempF)}°` : '–', out ? `${out.humidityPct}% humidity` : undefined],
+  ]
+  const modes = ORDER.filter((m) => !t.modes?.length || t.modes.includes(m))
   return (
-    <DetailLayout title="Climate" subtitle="Quick adjustments — schedules stay in the Nest app. The remote sensor’s reading shows here when the Nest is using it." color={cfg.color}>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {data.thermostats.map((t) => (
-          <Card key={t.id} accent={cfg.color} title={t.name} subtitle={`${t.room} · ${t.humidityPct}% humidity`}>
-            <div className="flex items-center gap-6 py-2">
-              <Dial value={((t.currentTempF - 55) / 30) * 100} color={cfg.color} size={120} label={`${t.currentTempF}°`} sublabel={actionText(t).toLowerCase()} />
-              <div>
-                <p className="text-xs text-ink-faint">Target</p>
-                <div className="mt-1 flex items-center gap-3">
-                  <RoundButton color={cfg.color} dim={cfg.dim} onClick={() => adjust(t.id, -1)} label="Lower" disabled={!canAdjust(t)}><Minus size={14} /></RoundButton>
-                  <span className="font-mono text-2xl">{targetText(t)}</span>
-                  <RoundButton color={cfg.color} dim={cfg.dim} onClick={() => adjust(t.id, 1)} label="Raise" disabled={!canAdjust(t)}><Plus size={14} /></RoundButton>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {(t.modes?.length ? t.modes : DEFAULT_MODES).map((m) => (
-                    <button key={m} onClick={() => setMode(t.id, m)} aria-pressed={m === t.mode}
-                      className="rounded-full border px-3 py-1 text-xs font-medium capitalize"
-                      style={m === t.mode ? { background: cfg.dim, color: cfg.color, borderColor: 'transparent' } : { borderColor: 'var(--color-edge)', color: 'var(--color-ink-dim)' }}>
-                      {MODE_LABEL[m]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Card>
-        ))}
+    <DetailLayout title="Climate" subtitle="Schedules stay in the Nest app">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[420px_minmax(0,1fr)]">
+        <div className="px A carpage"><ClimateTile onPage /></div>
+        <div className="flex flex-col gap-4">
+          <div role="radiogroup" aria-label="Mode" className="flex flex-col gap-2.5">
+            {modes.map((m) => {
+              const { icon: Icon, color, what } = LOOK[m], on = m === t.mode
+              return (
+                <button key={m} type="button" role="radio" aria-checked={on} onClick={() => th.pickMode(m)}
+                  className={`flex min-h-[72px] items-center gap-4 rounded-[24px] px-5 text-left ${on ? 'bg-ink text-on-ink' : 'card2 active:opacity-85'}`}>
+                  <Icon size={28} strokeWidth={2.1} aria-hidden style={on ? undefined : { color }} />
+                  <span><span className="block text-[20px] font-semibold">{MODE_LABEL[m]}</span>{(what || on) && <span className={`block text-[17px] ${on ? 'opacity-80' : 'text-ink-dim'}`}>{on && t.modeSince ? sinceText(t.modeSince) : what}</span>}</span>
+                  {on && <Check size={26} strokeWidth={2.6} className="ml-auto" aria-hidden />}
+                </button>
+              )
+            })}
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {facts.map(([k, v, note]) => <div key={k} className="card2 rounded-[24px] px-5 py-4"><p className="text-[17px] text-ink-dim">{k}</p><p className="font-display text-[30px] font-semibold leading-tight">{v}</p>{note && <p className="text-[17px] text-ink-dim">{note}</p>}</div>)}
+          </div>
+          <p className="px-1 text-[17px] text-ink-dim">When the Nest is using its remote sensor, that’s the reading shown here.</p>
+        </div>
       </div>
     </DetailLayout>
   )

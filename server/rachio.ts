@@ -38,7 +38,7 @@ async function api<T = any>(path: string, init?: { method: 'PUT'; body: unknown 
     body: init ? JSON.stringify(init.body) : undefined,
     signal: AbortSignal.timeout(6000),
   })
-  if (res.status === 401) throw new Error('Rachio rejected the API key — check RACHIO_API_KEY')
+  if (res.status === 401) throw new Error('Rachio rejected the API key. Check RACHIO_API_KEY')
   if (res.status === 429) throw new Error('Rachio daily request limit reached')
   if (!res.ok) throw new Error(`Rachio ${path} returned ${res.status}`)
   const text = await res.text()
@@ -493,7 +493,7 @@ function withPending(s: { zones: IrrigationZone[]; summary: IrrigationSummary },
     if (readAt > p.since && s.zones.some((z) => (z.isWatering || z.isPaused) && ours.has(z.id))) { pending = null; return s }
     if (now - p.since > CONFIRM_FOR) {
       pending = null
-      notice = { text: `Rachio didn’t confirm ${p.plan.label} started — check the Rachio app`, until: now + 10 * MIN_MS }
+      notice = { text: `Rachio didn’t confirm ${p.plan.label} started. Check the Rachio app`, until: now + 10 * MIN_MS }
       console.log(`[rachio] ${p.plan.label} was started from the dashboard but Rachio never reported it running`)
       return s
     }
@@ -533,7 +533,7 @@ function withPending(s: { zones: IrrigationZone[]; summary: IrrigationSummary },
   if (!anyWatering && !anyPaused) { if (readAt > p.since) pending = null; return s }
   if (now - p.since > CONFIRM_FOR) {
     pending = null
-    notice = { text: 'Rachio still shows watering after Stop — check the Rachio app', until: now + 10 * MIN_MS }
+    notice = { text: 'Rachio still shows watering after Stop. Check the Rachio app', until: now + 10 * MIN_MS }
     return s
   }
   return {
@@ -721,10 +721,10 @@ export async function rachioCommand(action: string, zoneId: string, durationSeco
     const state = await cached(stateKey(), STATE_MAX_AGE, loadState)
     const view = latestRachio() ?? state
     const w = view.summary.watering
-    if (!w?.zones || w.index === undefined || w.index === null) throw new Error('Not sure which zones are left in this run — skip it in the Rachio app')
+    if (!w?.zones || w.index === undefined || w.index === null) throw new Error('Not sure which zones are left in this run. Skip it in the Rachio app')
     const rest = w.zones.slice(w.index + 1).filter((z) => z.state === 'next')
     if (!rest.length) throw new Error('This is the last zone')
-    if (rest.some((z) => !z.seconds)) throw new Error('Rachio didn’t say how long the next zones run — skip it in the Rachio app')
+    if (rest.some((z) => !z.seconds)) throw new Error('Rachio didn’t say how long the next zones run. Skip it in the Rachio app')
     const deviceId = state.zoneDevice[w.zoneId]
     if (!deviceId) throw new Error('Unknown zone')
     await api('/device/stop_water', { method: 'PUT', body: { id: deviceId } })
@@ -782,7 +782,7 @@ export async function rachioCommand(action: string, zoneId: string, durationSeco
         missed.length ? `didn’t skip ${missed.map((t) => t.name).join(', ')}` : '',
         extraSkips.length ? `skipped ${extraSkips.map((r) => `${r.name} ${new Date(r.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`).join(', ')} instead` : '',
       ].filter(Boolean).join(' and ')
-      notice = { text: `Rachio ${parts} — check the Rachio app`, until: Date.now() + 30 * MIN_MS }
+      notice = { text: `Rachio ${parts}. Check the Rachio app`, until: Date.now() + 30 * MIN_MS }
       console.warn(`[rachio] skip check: ${parts}`)
     }
     showNow()

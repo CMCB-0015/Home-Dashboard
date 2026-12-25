@@ -85,18 +85,18 @@ function liveLink(alertId: string): string {
 /**
  * The range chip (1.36.0): solid red whenever the oven or the cooktop is on, always first,
  * can't be dismissed, full brightness on the screensaver (Connor, Dec 4, 2026).
- *   "Oven · Bake 350°" · "Oven · Preheating 231° → 350°" · "Oven · Warm" · "Oven · Broil"
- *   "Cooktop on" · "Oven Bake 350° · Cooktop on" · lost contact: "Range · last seen on 9:12 AM"
+ *   "Oven bake 350°", "Oven preheating 231° → 350°", "Oven warm", "Oven broil", "Cooktop on",
+ *   "Oven bake 350°, cooktop on"; lost contact: "Range last seen on, 9:12 AM"
  */
 export function rangeItem(r: HomeState['range']): StatusItem | null {
   if (!r) return null
-  if (r.lost) return { id: 'range', kind: 'range', text: `Range · last seen on ${time(Date.parse(r.lost.since))}`, lost: true }
+  if (r.lost) return { id: 'range', kind: 'range', text: `Range last seen on, ${time(Date.parse(r.lost.since))}`, lost: true }
   const o = r.oven, top = !!r.cooktop?.on
   if (!o.on && !top) return null
   const temp = o.setTemp !== null ? ` ${o.setTemp}°` : ''
-  const ovenFull = o.preheating && o.setTemp !== null && o.temp !== null ? `Preheating ${o.temp}° → ${o.setTemp}°` : `${o.label}${temp}`
-  const ovenShort = `${o.label}${temp}`
-  const text = o.on && top ? `Oven ${ovenShort} · Cooktop on` : o.on ? `Oven · ${ovenFull}` : 'Cooktop on'
+  const ovenFull = o.preheating && o.setTemp !== null && o.temp !== null ? `preheating ${o.temp}° → ${o.setTemp}°` : `${o.label.toLowerCase()}${temp}`
+  const ovenShort = `${o.label.toLowerCase()}${temp}`
+  const text = o.on && top ? `Oven ${ovenShort}, cooktop on` : o.on ? `Oven ${ovenFull}` : 'Cooktop on'
   return { id: 'range', kind: 'range', text }
 }
 
@@ -112,8 +112,8 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
       ? (/ detected at /.test(a.message)
         // Overnight motion (10 PM–6 AM) stays until 9 AM: "Garage · Pet detected at 2:43 AM last night"
         ? { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'motion', label: a.deviceName, text: a.message, category: a.category, href: liveLink(a.id) }
-        : { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'motion', text: `${a.message} · ${a.deviceName}`, detail: 'just now', category: a.category, href: liveLink(a.id) })
-      : { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'alert', text: `${a.deviceName} · ${a.message}`, category: a.category, external: a.link ? haUrl(a.link) : undefined })
+        : { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'motion', text: `${a.message}, ${a.deviceName}`, detail: 'just now', category: a.category, href: liveLink(a.id) })
+      : { id: `alert-${a.id}`, key: `alert-${a.id}|${a.timestamp}`, kind: 'alert', label: a.deviceName, text: a.message, category: a.category, external: a.link ? haUrl(a.link) : undefined })
 
   alerts.sort((a, b) => Number(b.kind === 'motion') - Number(a.kind === 'motion'))
 
@@ -159,7 +159,7 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
       at: start,
       item: {
         id: `sport-${g.id}`, key: `sport-${g.id}|${g.start}`, kind: 'sports', label, text: g.title, href: g.link ?? null,
-        detail: [live ? null : time(start), showChannel ? g.channel : null].filter(Boolean).join(' · ') || undefined,
+        detail: [live ? null : time(start), showChannel ? g.channel : null].filter(Boolean).join(', ') || undefined,
       },
     })
   }
@@ -173,8 +173,8 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
     if (gone <= nowMs) continue
     const day = t0 < tomorrow ? 'Today' : t0 < dayAfter ? 'Tomorrow' : weekday(t0)
     const text = l.firm
-      ? [l.vehicle, l.mission, `${day} ${time(t0)}`].filter(Boolean).join(' · ')
-      : `${l.vehicle} · ${day} · time TBD`
+      ? [l.vehicle, l.mission, `${day} ${time(t0)}`].filter(Boolean).join(', ')
+      : `${l.vehicle}, ${day}, time TBD`
     timed.push({ at: t0, item: { id: `launch-${l.id}`, key: `launch-${l.id}|${l.t0}|${l.firm ? 'firm' : 'tbd'}`, kind: 'launch', text, href: l.url ?? HOME.statusBar.twilightUrl } })
   }
 
@@ -187,7 +187,7 @@ export function statusItems(data: Pick<HomeState, 'alerts' | 'calendar' | 'sport
     const what = runLabel(q)
     const href = `/irrigation?scheduled=${encodeURIComponent(q.id)}`
     if (q.state === 'missed') return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: 'Quick run missed', text: q.reason ?? what, detail: 'Run now?', href, warn: true }
-    if (q.state === 'waiting') return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: 'Quick run waiting', text: q.reason ? `${q.reason} · starts after` : what, href, warn: true }
+    if (q.state === 'waiting') return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: 'Quick run waiting', text: q.reason ? `${q.reason}, starts after` : what, href, warn: true }
     if (mins <= 60) return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: mins <= 0 ? 'Quick run starting' : `Quick run in ${mins} min`, text: what, href }
     return { id: `quick-${q.id}`, key: `quick-${q.id}|${q.at}|${q.state}`, kind: 'quickrun', label: 'Quick run scheduled', text: what, detail: whenLabel(at, nowMs), href }
   })
@@ -229,7 +229,7 @@ export function nextGameLine(games: SportsEvent[] | undefined, now = new Date())
   if (!next) return null
   const { g, start } = next
   const when = start <= nowMs ? 'Live' : `${whenDay(start, now)} ${time(start)}`
-  return [g.title, when, g.channel && g.kind !== 'f1' ? g.channel : null].filter(Boolean).join(' · ')
+  return [g.title, when, g.channel && g.kind !== 'f1' ? g.channel : null].filter(Boolean).join(', ')
 }
 
 /** The line under Twilight (1.34.1): the next launch, e.g. "Falcon 9 · Starlink · Sat 6:42 PM" */
@@ -242,6 +242,6 @@ export function nextLaunchLine(launches: LaunchEvent[] | undefined, now = new Da
   if (!next) return null
   const { l, t0 } = next
   return l.firm
-    ? [l.vehicle, l.mission, `${whenDay(t0, now)} ${time(t0)}`].filter(Boolean).join(' · ')
-    : [l.vehicle, l.mission, whenDay(t0, now), 'time TBD'].filter(Boolean).join(' · ')
+    ? [l.vehicle, l.mission, `${whenDay(t0, now)} ${time(t0)}`].filter(Boolean).join(', ')
+    : [l.vehicle, l.mission, whenDay(t0, now), 'time TBD'].filter(Boolean).join(', ')
 }

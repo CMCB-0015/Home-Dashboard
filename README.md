@@ -1,9 +1,9 @@
 # Panel — home dashboard
 
-A two-page dashboard for the house. Swipe between them.
+A two-page dashboard for the house, light by day and dark by night. Tap the tabs or swipe.
 
-- **Page 1 · Home** — status bar (alerts, today's calendar, games), cameras, Tesla, climate, lights, Sonos, vacuum, irrigation
-- **Page 2 · Today & this week** — Google Calendar, weather, shopping list (Bring!)
+- **Home** — status chips (alerts, today's calendar, games, launches), Tesla, climate, weather, lights, vacuum, irrigation, cameras, Sonos
+- **Calendar** — Google Calendar by week or month, shopping list (Bring!)
 
 It runs on the Lenovo as a **Home Assistant app** and only works on the home Wi-Fi.
 Open **http://192.168.86.207:8099** and bookmark it.
@@ -47,7 +47,7 @@ data there. Rachio and weather are real if `.env` has the Rachio key.
 
 ## Changing what the tiles show
 
-- `src/config/home.ts` — which lights are on the Lights card, timer lights, the bedroom cans,
+- `src/config/home.ts` — which lights are on the Lights tile, timer lights, the bedroom cans,
   the bedtime lamp, the Sonos quick-play buttons and speaker groups, and the calendars. Names are matched loosely.
   After unlocking the dashboard, `/api/setup-check` lists every name it found.
 - `src/config/irrigation.ts` — the Rachio quick-run buttons.
@@ -56,10 +56,13 @@ data there. Rachio and weather are real if `.env` has the Rachio key.
 
 ```
 src/pages/            the two pages and the detail screens
-src/components/       tiles and building blocks (lights/ has the Lights card and panel)
+src/components/home/  the tiles, the calendar and the windows (weather, music, lists)
+src/components/       pop-ups and building blocks, by device
+src/look.css          the look of the two pages: the 1500 × 1000 board and the phone layout
+src/assets/look/      the pictures
 src/config/           settings you edit (home.ts, irrigation.ts)
 src/data/mockData.ts  demo data (same shape as live data)
-src/index.css         all colors
+src/index.css         all colors, light and dark
 server/               the dashboard server: Home Assistant connection, Rachio, weather, passcode
 panel/                the Home Assistant app (version, settings, how it's built)
 repository.yaml       lets Home Assistant install the app from this repo

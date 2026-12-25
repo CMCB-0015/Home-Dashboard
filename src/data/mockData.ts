@@ -54,9 +54,13 @@ function demoWeatherWeek() {
     const rainIn = k === 3 ? rainDay3[h] ?? 0 : k === 4 && h >= 4 && h <= 7 ? 0.02 : 0
     const pop = k === 3 ? (h < 6 ? 30 : h < 16 ? [40, 55, 65, 75, 80, 80, 70, 65, 55, 45][h - 6] ?? 35 : 20) : Math.max(0, d.pop - (h > 12 ? 0 : 5))
     const night = h < 7 || h >= 18
+    const breeze = 0.5 + Math.exp(-(((h - 14) / 5) ** 2)), wet = k === 3
     return {
       time: t.toISOString(), tempF: Math.round(d.lo + (d.hi - d.lo) * warm), rainChancePct: pop, rainIn,
       icon: (rainIn ? 'rain' : night ? (d.icon === 'sun' ? 'moon' : 'pcloudy-night') : d.icon) as 'sun',
+      dewF: Math.round((wet ? 54 : 51 + 2 * Math.sin(h / 3.8)) * 10) / 10, humidityPct: Math.round(wet ? 90 - 8 * warm : 78 - 26 * warm),
+      windMph: Math.round((wet ? 9 : 6) * breeze), windDir: wet ? 'SW' : 'W', gustMph: Math.round((wet ? 16 : 10) * breeze),
+      uvIndex: Math.round(Math.max(0, Math.sin((Math.PI * (h - 7)) / 10)) * (wet ? 1 : 5)), aqi: Math.round(39 + 6 * Math.sin(h / 3)),
     }
   }))
   const daily = days.map((d, k) => ({
@@ -187,7 +191,7 @@ export function buildMockState(): HomeState {
         { id: 'all-tracks', name: 'All my tracks', where: 'Roam 2 · Shuffle', volume: 'Vol 35', shuffle: true, available: true },
       ],
       groupChips: [
-        { label: 'Patio 1 + 2', speakerIds: ['media_player.patio_1', 'media_player.patio_2'] },
+        { label: 'Patio', speakerIds: ['media_player.patio_1', 'media_player.patio_2'] },
         { label: 'Garage', speakerIds: ['media_player.roam_2'] },
         { label: 'Everywhere', speakerIds: ['media_player.patio_1', 'media_player.patio_2', 'media_player.roam_2', 'media_player.living_room', 'media_player.kitchen'] },
       ],
@@ -197,7 +201,7 @@ export function buildMockState(): HomeState {
       updatedAt: ago(5),
       current: {
         tempF: 68, feelsLikeF: 67, condition: 'Partly cloudy', icon: 'pcloudy-night',
-        humidityPct: 72, dewPointF: 59, windMph: 7, windDir: 'WSW',
+        humidityPct: 72, dewPointF: 59, windMph: 7, windDir: 'WSW', gustMph: 12,
         rainChancePct: 10, uvIndex: 0, aqi: 38,
       },
       today: { highF: 75, lowF: 61, sunrise: todayAt(6, 47), sunset: todayAt(18, 33) },

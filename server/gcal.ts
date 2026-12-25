@@ -87,9 +87,9 @@ export function codeFromPaste(text: string): { code: string; state: string | nul
   const query = t.includes('?') ? t.slice(t.indexOf('?') + 1) : t.includes('code=') ? t : ''
   if (query) {
     const p = new URLSearchParams(query.split('#')[0])
-    if (p.get('error')) throw new Error(p.get('error') === 'access_denied' ? 'Google sign-in was cancelled — start again' : `Google said: ${p.get('error')}`)
+    if (p.get('error')) throw new Error(p.get('error') === 'access_denied' ? 'Google sign-in was cancelled. Start again' : `Google said: ${p.get('error')}`)
     const code = p.get('code')
-    if (!code) throw new Error('That address has no sign-in code in it — copy the whole address from the top of the page Google opened')
+    if (!code) throw new Error('That address has no sign-in code in it. Copy the whole address from the top of the page Google opened')
     return { code, state: p.get('state') }
   }
   if (/\s/.test(t) || t.length < 10) throw new Error('That doesn’t look like the address Google sent you to')
@@ -100,14 +100,14 @@ export function codeFromPaste(text: string): { code: string; state: string | nul
 export async function linkFinish(pasted: string) {
   if (!gcalConfigured()) throw new Error('Add the Google client ID and secret in Panel’s Configuration tab first')
   const { code, state } = codeFromPaste(pasted)
-  if (!pending || Date.now() - pending.at > 20 * 60_000) throw new Error('That sign-in took too long — tap “Open Google sign-in” again')
-  if (state && state !== pending.state) throw new Error('That address is from an older sign-in — use the newest one')
+  if (!pending || Date.now() - pending.at > 20 * 60_000) throw new Error('That sign-in took too long. Tap “Open Google sign-in” again')
+  if (state && state !== pending.state) throw new Error('That address is from an older sign-in. Use the newest one')
   const res = await fetch(TOKEN_URL(), {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ code, client_id: clientId()!, client_secret: clientSecret()!, redirect_uri: REDIRECT, grant_type: 'authorization_code', code_verifier: pending.verifier }),
   })
   const body = await res.json().catch(() => ({})) as any
-  if (!res.ok) throw new Error(body.error === 'invalid_grant' ? 'Google didn’t accept that code (each one works once) — start again' : `Google said: ${body.error_description ?? body.error ?? res.status}`)
+  if (!res.ok) throw new Error(body.error === 'invalid_grant' ? 'Google didn’t accept that code (each one works once). Start again' : `Google said: ${body.error_description ?? body.error ?? res.status}`)
   if (!body.refresh_token) throw new Error('Google didn’t give Panel a lasting sign-in. Remove Panel at myaccount.google.com/permissions, then link again.')
   pending = null
   writeSaved({ refreshToken: body.refresh_token, account: null, linkedAt: new Date().toISOString() })
@@ -129,12 +129,12 @@ async function token(): Promise<string> {
   const res = await fetch(TOKEN_URL(), {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ refresh_token: saved.refreshToken, client_id: clientId()!, client_secret: clientSecret()!, grant_type: 'refresh_token' }),
-  }).catch(() => { throw new Error('Couldn’t reach Google — check the internet connection') })
+  }).catch(() => { throw new Error('Couldn’t reach Google. Check the internet connection') })
   const body = await res.json().catch(() => ({})) as any
   if (!res.ok) {
     if (body.error === 'invalid_grant') {
       writeSaved(null)
-      problem = 'The Google sign-in expired or was removed — link Google Calendar again'
+      problem = 'The Google sign-in expired or was removed. Link Google Calendar again'
       throw new Error(problem)
     }
     throw new Error(`Google sign-in failed: ${body.error_description ?? body.error ?? res.status}`)
@@ -148,9 +148,9 @@ async function token(): Promise<string> {
 function reason(status: number, body: any): string {
   const msg: string = body?.error?.message ?? ''
   if (status === 403 && /writer access|access|forbidden|permission/i.test(msg)) return 'You can’t change events on that calendar'
-  if (status === 404 || status === 410) return 'Google couldn’t find that event — it may have been changed or deleted elsewhere'
+  if (status === 404 || status === 410) return 'Google couldn’t find that event. It may have been changed or deleted elsewhere'
   if (status === 409) return 'Google says that event already exists'
-  if (status === 429 || /rate limit/i.test(msg)) return 'Google is busy — try again in a minute'
+  if (status === 429 || /rate limit/i.test(msg)) return 'Google is busy. Try again in a minute'
   return msg ? `Google said: ${msg}` : `Google returned ${status}`
 }
 
@@ -161,14 +161,14 @@ async function api<T = any>(method: string, path: string, body?: unknown, query?
       method,
       headers: { Authorization: `Bearer ${await token()}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
-    }).catch(() => { throw new Error('Couldn’t reach Google — check the internet connection') })
+    }).catch(() => { throw new Error('Couldn’t reach Google. Check the internet connection') })
     if (res.status === 401 && attempt === 0) { access = null; continue }
     if (res.status === 204) return undefined as T
     const json = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(reason(res.status, json))
     return json as T
   }
-  throw new Error('Google sign-in failed — link Google Calendar again')
+  throw new Error('Google sign-in failed. Link Google Calendar again')
 }
 
 /** The Google calendars this account can see (kept 10 minutes) */
@@ -251,11 +251,11 @@ export async function findEvent(calId: string, uid: string | null, recurrenceId:
   if (recurrenceId) {
     try { return await getEvent(calId, recurrenceId) } catch { /* fall back to the series' id below */ }
   }
-  if (!uid) throw new Error('Google couldn’t find that event — it may have been changed or deleted elsewhere')
+  if (!uid) throw new Error('Google couldn’t find that event. It may have been changed or deleted elsewhere')
   const r: any = await api('GET', `/calendars/${encodeURIComponent(calId)}/events`, undefined, { iCalUID: uid, maxResults: '5' })
   const items: any[] = (r.items ?? []).filter((e: any) => e.status !== 'cancelled')
   const ev = items.find((e) => !e.recurringEventId) ?? items[0]
-  if (!ev) throw new Error('Google couldn’t find that event — it may have been changed or deleted elsewhere')
+  if (!ev) throw new Error('Google couldn’t find that event. It may have been changed or deleted elsewhere')
   return ev
 }
 

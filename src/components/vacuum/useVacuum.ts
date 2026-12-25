@@ -3,9 +3,9 @@ import { useHome } from '../../lib/useHome'
 import { VAC_GREY, runProgress } from '../../lib/vacuum'
 import type { VacuumState } from '../../types'
 
-export const AMBER = '#f2c14e'
-export const GREEN = '#4fd18b'
-export const DIM = '#8493a1'
+export const AMBER = 'var(--color-amber)'
+export const GREEN = 'var(--color-good)'
+export const DIM = 'var(--color-ink-dim)'
 
 /**
  * Vacuum commands. `starting` names the button that was pressed until the
@@ -51,9 +51,9 @@ export function describe(v: VacuumState) {
   const header = { docked: 'Docked', cleaning: 'Cleaning', paused: 'Paused', returning: 'Returning', idle: 'Idle', error: 'Needs help' }[v.state]
   let status: string, statusColor: string
   if (v.state === 'error') { status = v.error ?? 'Needs attention'; statusColor = AMBER }
-  else if (v.state === 'cleaning') { status = `Cleaning ${roomName}`; statusColor = color === VAC_GREY ? '#c9d2db' : color }
-  else if (v.state === 'paused') { status = `Paused · ${roomName}`; statusColor = '#c9d2db' }
-  else if (v.state === 'returning') { status = 'Returning to dock'; statusColor = '#c9d2db' }
+  else if (v.state === 'cleaning') { status = `Cleaning ${roomName}`; statusColor = color === VAC_GREY ? 'var(--color-ink-soft)' : color }
+  else if (v.state === 'paused') { status = `Paused, ${roomName}`; statusColor = 'var(--color-ink-soft)' }
+  else if (v.state === 'returning') { status = 'Returning to dock'; statusColor = 'var(--color-ink-soft)' }
   else if (dockIssue) { status = 'Needs attention'; statusColor = AMBER }
   else { status = v.state === 'idle' ? 'Off the dock' : 'Ready'; statusColor = DIM }
 
@@ -76,10 +76,6 @@ export function dockRows(v: VacuumState) {
   if (v.dock.mopDrying !== null) rows.push({ label: 'Mop drying', value: v.dock.mopDrying ? (v.dock.dryingMinutes ? `${v.dock.dryingMinutes} min left` : 'Drying') : v.state === 'returning' ? 'Waiting' : 'Done', bad: false })
   return rows
 }
-
-/** "39 min · 334 ft²" */
-export const statsText = (v: VacuumState) =>
-  [v.cleanMinutes !== null ? `${v.cleanMinutes} min` : null, v.cleanAreaFt2 !== null ? `${v.cleanAreaFt2} ft²` : null].filter(Boolean).join(' · ')
 
 /** "Done ~5:42 PM" while cleaning (learned from earlier runs), "Finishing up" once it's past its usual time */
 export const finishText = (v: VacuumState) =>

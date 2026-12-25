@@ -56,8 +56,8 @@ export async function setClimate(body: { deviceId?: string; delta?: number; targ
     return ha.callService('climate', 'set_hvac_mode', { hvac_mode: body.mode }, id)
   }
 
-  if (a.preset_mode === 'eco') throw new Error('The Nest is in Eco mode — switch to Heat or Cool to change the temperature')
-  if (s.state === 'off') throw new Error('The Nest is off — pick Heat or Cool first')
+  if (a.preset_mode === 'eco') throw new Error('The Nest is in Eco mode. Switch to Heat or Cool to change the temperature')
+  if (s.state === 'off') throw new Error('The Nest is off. Pick Heat or Cool first')
   const clamp = (t: number) => Math.max(50, Math.min(90, Math.round(t)))
   const delta = Number(body.delta) || 0
   if (s.state === 'heat_cool' && num(a.target_temp_low) !== null && num(a.target_temp_high) !== null) {

@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.0.0
+**A new look for all of Panel.** Every tile is now a picture of what it's doing, with far fewer words and no outlines. Every quick tap is still one tap.
+
+- **Light, dark or auto.** The sun or moon button beside the clock. Auto is light from sunrise to sunset and fades over by itself. Each screen keeps its own choice.
+- **Tabs at the top:** Home and Calendar (swiping still works), then the status chips, the date and the time.
+- **Home page**
+  - **Tesla:** the car with its cable. While it charges, green light runs along the cable into the car, with "80% by 9:10 PM". Lock, climate, charging and windows sit in the corner; the dots on the car open the frunk and trunk. On the way home the live map fills the tile: minutes left, "Connor is on the way home" and the miles to go.
+  - **Climate:** turn the dial or tap − and +. While it heats, warm air glows red and drifts up around the dial; cool air is blue and sinks.
+  - **Weather** (moved from page 2): the sun rides an arc from sunrise to sunset, the moon rides it at night, with the sky as it is, and the next six days underneath. Tap it anywhere for the weather window.
+  - **Lights:** the lamps light up on the wall in their own color and brightness. Tap a lamp for on or off, hold it for color and scenes. **Indoor** and **All** say how many lights they turn off.
+  - **Vacuum:** the room, percent done and finish time beside your map while it cleans.
+  - **Irrigation:** the lawn, with a sprinkler that sprays while a zone waters. It replaces the rain effect.
+  - **Cameras:** just the pictures. A gold ring means someone is there now; words show only when something is wrong.
+  - **Sonos:** one strip in the album's own color.
+- **Exact Sonos volume.** − and + move exactly one. Hold to repeat, or slide on the number to go further.
+- **Speakers and music window** (tap the album picture, the song or the volume number): add or drop a speaker while the music plays, each with its own volume; Patio, Garage and Everywhere in one tap. It replaces the Sonos page.
+- **Calendar page**
+  - **Week:** seven columns with big dates and their weather. Events are solid blocks, today is wider, past events fade.
+  - **Month:** the whole month; tap a day to open it. Press and hold any day, in either view, to add an event.
+  - **Shopping list:** a strip along the bottom. **Lists** shows every Bring! list side by side. Going shopping / Done shopping is gone.
+- **Weather window:** the next 24 hours, seven days, humidity, dew point, air quality, wind, gusts and UV (tap one to see it by the hour), and radar or tides. The weather card on page 2 is gone.
+- **Every page and pop-up** has the new look. The screensaver and holiday themes work as before.
+- **Phones** get the same tiles in one column.
+- If one tile ever stops, the rest keep going and it starts again by itself.
+- To go back: 1.38.0 is commit `b4deaf8`. Restore it under a higher version number.
+- Settings footer and System info show 2.0.0
+
 ## 1.38.0
 - **Settings → Calendar**: pick which calendars give status-bar chips. The section's summary lists them ("Chips from Family, Connor"); **Available calendars** opens a list of every calendar Panel shows, each with an on/off switch. Changes apply on every screen right away and are saved on the Lenovo
 - First time: only Family is on, as before (turn your other calendars on there). After that, **a new calendar starts on**, so nothing is missed; switch it off there if you don't want its chips. New calendars appear within 5 minutes

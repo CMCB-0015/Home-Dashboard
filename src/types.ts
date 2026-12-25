@@ -424,6 +424,9 @@ export interface WeatherHour {
   dewF?: number
   /** Relative humidity, % */
   humidityPct?: number
+  windMph?: number; windDir?: string; gustMph?: number
+  /** Not sent by the backup weather source */
+  uvIndex?: number; aqi?: number
 }
 
 export interface WeatherDay {
@@ -486,7 +489,7 @@ export interface Weather {
   current: {
     tempF: number; feelsLikeF: number; condition: string; icon: WeatherIcon
     humidityPct: number; dewPointF: number
-    windMph: number; windDir: string
+    windMph: number; windDir: string; gustMph?: number
     rainChancePct: number; uvIndex?: number; aqi: number | null
     isDay?: boolean
   }

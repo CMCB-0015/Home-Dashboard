@@ -1,16 +1,13 @@
-import { CalendarCard } from '../components/tiles/CalendarCard'
-import { WeatherCard } from '../components/tiles/WeatherCard'
-import { ShoppingListCard } from '../components/tiles/ShoppingListCard'
+import { CalendarBoard } from '../components/home/CalendarBoard'
+import { ShoppingStrip } from '../components/home/ShoppingStrip'
+import { Connected } from '../components/home/bits'
 
-// Page 2 — calendar on the left half; weather and shopping list stacked on the right.
+/** The second page: the calendar, with the shopping list along the bottom */
 export function PlannerPage() {
   return (
-    <div className="grid grid-cols-1 gap-5 px-5 pb-8 md:px-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:pb-6">
-      <CalendarCard />
-      <div className="flex flex-col gap-5 lg:min-h-0">
-        <WeatherCard />
-        <ShoppingListCard />
-      </div>
+    <div className="page cal">
+      <Connected cat="calendar" tile="t-cal" title="Calendar"><CalendarBoard /></Connected>
+      <Connected cat="list" tile="t-shop" title="Shopping list"><ShoppingStrip /></Connected>
     </div>
   )
 }

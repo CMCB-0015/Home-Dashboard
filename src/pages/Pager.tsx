@@ -1,61 +1,68 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { PageHeader } from '../components/PageHeader'
+import { BoardProvider, boardStyle, useBoardFit } from '../components/home/board'
+import { Header } from '../components/home/Header'
+import { Safe } from '../components/home/bits'
+import { Windows } from '../components/home/Windows'
 import { HomePage } from './HomePage'
+import { SpeakersProvider } from '../components/sonos/useSpeakers'
 import { PlannerPage } from './PlannerPage'
-import { PAGE_EVENT } from '../lib/tides'
 
-// The two swipeable pages. Uses native horizontal scrolling with snap, so a
-// finger swipe on a tablet or phone just works. The dots, arrow keys, and
-// the weather chip also switch pages.
+// The two pages, Home and Calendar. Native horizontal scrolling with snap, so a finger
+// swipe just works; the tabs in the header and the arrow keys switch pages too.
 export function Pager() {
   const ref = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
+  const f = useBoardFit()
   const [page, setPage] = useState<0 | 1>(location.hash === '#plan' ? 1 : 0)
+  const shown = useRef(page)
 
   const goTo = useCallback((p: 0 | 1, smooth = true) => {
     const el = ref.current
     if (!el) return
-    el.scrollTo({ left: p * el.clientWidth, behavior: smooth ? 'smooth' : 'auto' })
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ left: p * el.clientWidth, behavior: smooth && !calm ? 'smooth' : 'auto' })
   }, [])
 
-  // Let cards know which page is showing (the weather card goes back to Forecast on Home)
-  useEffect(() => { window.dispatchEvent(new CustomEvent(PAGE_EVENT, { detail: page })) }, [page])
-
-  // Start on the right page when coming back from a detail screen
-  useEffect(() => { goTo(page, false) }, [])
+  // Start on the right page when coming back from a detail screen, or when the layout changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { goTo(page, false) }, [f.fit])
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const onScroll = () => {
       const p = (Math.round(el.scrollLeft / el.clientWidth) === 1 ? 1 : 0) as 0 | 1
-      setPage((prev) => {
-        if (prev !== p) navigate({ hash: p === 1 ? 'plan' : '' }, { replace: true })
-        return p
-      })
+      if (p === shown.current) return
+      shown.current = p
+      setPage(p)
+      navigate({ hash: p === 1 ? 'plan' : '' }, { replace: true })
     }
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === 'INPUT') return
+      const t = e.target as HTMLElement
+      if (e.defaultPrevented || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('[role=slider], [role=dialog]')) return
       if (e.key === 'ArrowRight') goTo(1)
       if (e.key === 'ArrowLeft') goTo(0)
     }
     el.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('keydown', onKey)
     return () => { el.removeEventListener('scroll', onScroll); window.removeEventListener('keydown', onKey) }
-  }, [goTo, navigate])
+  }, [goTo, navigate, f.fit])
 
-  return (
-    <div ref={ref} className="pager h-full">
-      <section aria-label="Home" inert={page !== 0} className="flex flex-col">
-        <PageHeader title="Home" subtitle="Everything, at a glance." page={page} onPageChange={goTo} showWeather />
-        <HomePage onOpenPlanner={() => goTo(1)} />
-      </section>
-      <section aria-label="Calendar, weather and list" inert={page !== 1} className="flex flex-col">
-        <PageHeader title="Today & this week" subtitle="Calendar, weather and shopping list." page={page} onPageChange={goTo} />
-        <PlannerPage />
-      </section>
+  const pages = (
+    <div ref={ref} className="pager">
+      <section aria-label="Home" inert={page !== 0}><HomePage /></section>
+      <section aria-label="Calendar" inert={page !== 1}><PlannerPage /></section>
     </div>
+  )
+  return (
+    <BoardProvider fit={f.fit} page={page} goTo={goTo} first={location.pathname === '/sonos' ? { kind: 'music' } : null}>
+      <SpeakersProvider>
+        {f.fit
+          ? <div className="wallscreen"><div className="px A fit" style={boardStyle(f)}>{pages}<Header /><Safe instead={() => null}><Windows /></Safe></div></div>
+          : <div className="px A phone"><Header />{pages}<Safe instead={() => null}><Windows /></Safe></div>}
+      </SpeakersProvider>
+    </BoardProvider>
   )
 }

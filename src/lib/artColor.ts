@@ -25,6 +25,13 @@ export function useArtColor(url: string | null): string | null {
   return color
 }
 
+/** The color a third of the way around the wheel's cool side: a second tone that goes with an album's own */
+export function sideColor(hex: string): string {
+  const n = parseInt(hex.slice(1), 16)
+  const [h, s] = hsv(n >> 16, (n >> 8) & 255, n & 255)
+  return hslHex((h + 310) % 360, Math.min(0.5, Math.max(0.3, s)), 0.5)
+}
+
 function pick(img: HTMLImageElement): string | null {
   const n = 32
   const cv = document.createElement('canvas')

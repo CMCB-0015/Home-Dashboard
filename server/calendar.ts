@@ -271,7 +271,7 @@ export async function updateEvent(b: { key?: Key; scope?: unknown; moveTo?: unkn
   const moveTo = typeof b.moveTo === 'string' && b.moveTo !== cal.id ? b.moveTo : null
   let target = { cal, g }
   if (moveTo) {
-    if (ev.recurringEventId || ev.recurrence?.length) throw new Error('A repeating event can’t move to another calendar from here — do it in Google Calendar')
+    if (ev.recurringEventId || ev.recurrence?.length) throw new Error('A repeating event can’t move to another calendar from here. Do it in Google Calendar')
     target = await googleCal(moveTo)
     ev = await moveEvent(g.id, ev.id, target.g.id)
   }

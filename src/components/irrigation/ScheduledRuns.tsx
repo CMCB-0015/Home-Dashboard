@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Clock, TriangleAlert, Undo2 } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
+import { UndoBar } from '../UndoBar'
 import type { IrrigationSummary, ScheduledQuickRun } from '../../types'
-import { useIrrigationActions } from '../tiles/SmallTiles'
+import { useIrrigationActions } from './useIrrigationActions'
 import { QuickRunPicker, QuickRunSheet, SchedulePicker, type PickZone } from './QuickRunPicker'
 import { inLabel, timeOf, totalMinutes, whenLabel, MINUTE } from './scheduled'
 
-const CYAN = 'var(--color-irrigation)'
-const AMBER = '#f2c14e'
-const btn = 'flex min-h-11 flex-1 items-center justify-center rounded-[10px] border border-edge bg-surface text-[13px] font-medium active:scale-[0.97]'
+const btn = 'h-14 flex-1 rounded-full bg-lift text-[17px] font-semibold active:bg-lift-strong'
 
 /**
  * Details of a quick run set to start later: when, its zones, and Edit / Start
@@ -47,38 +46,33 @@ export function ScheduledRunSheet({ run, summary, zones, onCancel, onClose }: {
   const missed = run.state === 'missed', waiting = run.state === 'waiting'
   return (
     <QuickRunSheet title={whenLabel(at)} eyebrow={missed ? 'Quick run missed' : waiting ? 'Quick run waiting' : 'Scheduled quick run'}
-      subtitle={missed || waiting ? undefined : `${inLabel(at)} · set ${whenLabel(Date.parse(run.createdAt))}`} onClose={onClose}>
+      subtitle={missed || waiting ? undefined : `${inLabel(at)}, set ${whenLabel(Date.parse(run.createdAt))}`} onClose={onClose}>
       {(missed || waiting) && run.reason && (
-        <p className="flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[13px]" style={{ borderColor: AMBER, background: 'rgba(242,193,78,0.08)' }}>
-          <TriangleAlert size={15} className="mt-0.5 shrink-0" style={{ color: AMBER }} />
-          <span>{run.reason}{waiting && run.reason.endsWith('is watering') ? ' — it starts as soon as that ends.' : '.'}</span>
+        <p className="flex items-start gap-3 rounded-[22px] bg-amber-dim px-5 py-4 text-[17px] font-semibold">
+          <TriangleAlert size={22} className="mt-0.5 shrink-0 text-amber" aria-hidden />
+          <span>{run.reason}{waiting && run.reason.endsWith('is watering') ? '. It starts as soon as that ends.' : '.'}</span>
         </p>
       )}
-      {run.schedule && <p className="text-[13px] text-ink-dim">Starts the <span className="font-medium text-ink">{run.schedule}</span> schedule — zone times are Rachio's on the day</p>}
-      <ol className="flex flex-col gap-1.5" aria-label="Zones">
+      {run.schedule && <p className="px-1 text-[17px] text-ink-dim">Starts the <b className="font-semibold text-ink">{run.schedule}</b> schedule. Zone times are Rachio’s on the day</p>}
+      <ol className="flex flex-col gap-2" aria-label="Zones">
         {run.zones.map((z, k) => (
-          <li key={z.zoneId} className="flex min-h-10 items-center gap-2.5 rounded-[10px] border border-edge bg-surface px-3 text-[13px]">
-            <span className="font-mono text-[11px] text-ink-faint">{k + 1}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">{z.name}</span>
-            <span className="font-mono text-xs text-ink-dim">{run.schedule ? '~' : ''}{z.minutes}m</span>
+          <li key={z.zoneId} className="flex h-14 items-center gap-3 rounded-full bg-lift px-5 text-[17px] font-semibold">
+            <span className="text-ink-dim">{k + 1}</span><span className="min-w-0 flex-1 truncate">{z.name}</span><span>{run.schedule ? '~' : ''}{z.minutes} min</span>
           </li>
         ))}
       </ol>
-      <p className="text-[12.5px] text-ink-dim">{run.schedule ? '~' : ''}{total} min total{!missed && !waiting ? <> · done ~<span className="font-mono text-ink">{timeOf(at + total * MINUTE)}</span></> : null}</p>
+      <p className="px-1 text-[17px] text-ink-dim">{run.schedule ? '~' : ''}{total} min in all{!missed && !waiting ? <>, done about <b className="font-semibold text-ink">{timeOf(at + total * MINUTE)}</b></> : null}</p>
       {missed ? (
-        <div className="flex gap-2">
-          <button type="button" onClick={() => { onClose(); void a.runScheduledNow(run.id) }} className="min-h-12 flex-1 rounded-xl text-sm font-semibold text-bg" style={{ background: CYAN }}>Run now · {total} min</button>
+        <div className="flex gap-2.5">
           <button type="button" onClick={() => { onClose(); void a.dismissScheduled(run.id) }} className={btn}>Dismiss</button>
+          <button type="button" onClick={() => { onClose(); void a.runScheduledNow(run.id) }} className="h-14 flex-[1.4] rounded-full bg-ink text-[17px] font-semibold text-on-ink">Run now, {total} min</button>
         </div>
       ) : (
-        <>
-          <div className="flex gap-2">
-            {!waiting && <button type="button" onClick={() => setEditing(true)} className={btn}>Edit</button>}
-            <button type="button" onClick={() => { onClose(); void a.runScheduledNow(run.id) }} className={btn}>Start now</button>
-          </div>
-          <button type="button" onClick={() => { onClose(); onCancel(run) }}
-            className="min-h-11 rounded-[10px] text-[13.5px] font-medium active:scale-[0.98]" style={{ background: 'rgba(255,107,94,0.16)', color: '#ff6b5e' }}>Cancel this run</button>
-        </>
+        <div className="flex flex-wrap gap-2.5">
+          {!waiting && <button type="button" onClick={() => setEditing(true)} className={btn}>Edit</button>}
+          <button type="button" onClick={() => { onClose(); onCancel(run) }} className={`${btn} text-critical`}>Cancel it</button>
+          <button type="button" onClick={() => { onClose(); void a.runScheduledNow(run.id) }} className="h-14 flex-1 rounded-full bg-ink text-[17px] font-semibold text-on-ink">Start now</button>
+        </div>
       )}
     </QuickRunSheet>
   )
@@ -111,13 +105,6 @@ export function useCancelWithUndo() {
   const latest = useRef(pending); latest.current = pending
   const actions = useRef(a); actions.current = a
   useEffect(() => () => { if (latest.current) { if (timer.current) clearTimeout(timer.current); void actions.current.cancelScheduled(latest.current.id) } }, [])
-  const bar = pending && (
-    <div role="status" className="fixed inset-x-3 bottom-4 z-50 mx-auto flex min-h-[56px] max-w-md items-center gap-2.5 overflow-hidden rounded-xl border border-[#33404c] bg-[#222c36] pl-4 pr-1.5 text-[13px] shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
-      <Clock size={16} className="shrink-0 text-ink-dim" />
-      <span className="min-w-0 flex-1 truncate">Canceled quick run · {whenLabel(Date.parse(pending.at))}</span>
-      <button type="button" onClick={undo} className="flex h-11 items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold hover:bg-[#2a3540]" style={{ color: CYAN }}><Undo2 size={16} />Undo</button>
-      <span key={pending.id} className="undo-progress absolute bottom-0 left-0 h-[3px] w-full" style={{ background: CYAN }} />
-    </div>
-  )
+  const bar = pending && <UndoBar id={pending.id} text={`Canceled the quick run ${whenLabel(Date.parse(pending.at))}`} onUndo={undo} />
   return { cancel, hiddenId: pending?.id ?? null, bar }
 }

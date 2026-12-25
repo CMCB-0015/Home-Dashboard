@@ -7,11 +7,8 @@ const [W, H] = HOME.vacuum.size
 export const pctX = (x: number) => `${(x / W) * 100}%`
 export const pctY = (y: number) => `${(y / H) * 100}%`
 
-/** rgba() from a #rrggbb color */
-export const tint = (hex: string, a: number) => {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`
-}
+/** Any color (a theme variable too), see-through */
+export const tint = (color: string, a: number) => `color-mix(in srgb, ${color} ${a * 100}%, transparent)`
 
 /**
  * The home map: Connor's Roborock map, cleaned up, drawn as one picture layer

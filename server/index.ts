@@ -14,14 +14,15 @@
 //   POST /api/lights/set | off | scene | bedtime
 //   POST /api/climate/set
 //   POST /api/sonos/command | preset | play | queue-jump · GET /api/sonos/queue
-//   POST /api/tesla/command                       Tesla card and panels (Teslemetry)
+//        command: play, pause, next, previous, shuffle, volumes (exact, per speaker), group (who plays together)
+//   POST /api/tesla/command                       Tesla tile and panels (Teslemetry)
 //   GET  /api/calendar/range?start=&end=          Calendar events for another month
 //   POST /api/calendar/create | update | delete   add, change or delete an event (Panel's Google link)
 //   POST /api/gcal/link-start | link-finish | unlink   link Panel to Google Calendar (one time)
-//   POST /api/vacuum/command                      Vacuum card and Map & rooms page (Roborock)
-//   POST /api/shopping/command                    Shopping list card (Bring!, through Home Assistant)
-//   POST /api/sonos/preset-save | preset-rename | preset-delete   quick-play buttons saved from the Sonos page
-//   POST /api/cameras/command                     Cameras card: Home / Away, Stargazing (Eufy, through Home Assistant)
+//   POST /api/vacuum/command                      Vacuum tile and Vacuum page (Roborock)
+//   POST /api/shopping/command                    Shopping lists (Bring!, through Home Assistant)
+//   POST /api/sonos/preset-save | preset-rename | preset-delete   quick-play buttons saved from the music window
+//   POST /api/cameras/command                     Cameras: Home / Away, Stargazing (Eufy, through Home Assistant)
 //   POST /api/cameras/live/start | candidate | stop · GET /api/cameras/live/poll   live view (WebRTC set-up)
 //   POST /api/rachio/command          GET /api/rachio/debug
 //   POST /api/rachio/scheduled        (quick runs set to start later)
@@ -241,7 +242,7 @@ async function handleApi(req: Request): Promise<Response> {
 // ── The dashboard pages ──────────────────────────────────────────────────
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2',
 }
 
 function serveFile(res: http.ServerResponse, pathname: string) {

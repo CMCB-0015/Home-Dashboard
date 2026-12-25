@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Clock, Undo2 } from 'lucide-react'
+import { Clock, TriangleAlert } from 'lucide-react'
+import { UndoBar } from '../UndoBar'
 import type React from 'react'
 import { useHome } from '../../lib/useHome'
 import { useLongPress } from '../../lib/useLongPress'
-import { QuickRunSheet, StartAt, defaultStart, startOk } from '../irrigation/QuickRunPicker'
+import { QuickRunSheet, StartAt, When, defaultStart, startOk } from '../irrigation/QuickRunPicker'
 import { inLabel, timeOf, whenLabel } from '../irrigation/scheduled'
-import { doneBy, estimateRun } from '../../lib/vacuum'
+import { estimateRun } from '../../lib/vacuum'
 import type { ScheduledClean, VacuumState } from '../../types'
 
 /**
  * Scheduled cleans ("Start at…"), kept by Panel on the Lenovo (server/vacuumScheduled.ts).
- * The vacuum's version of the Rachio scheduled quick run: same sheet, same time picker,
- * in the vacuum's white instead of cyan.
+ * The vacuum's version of the Rachio scheduled quick run: same pop-up, same time picker.
  */
-const INK = '#e8edf2'
-const AMBER = '#f2c14e'
+const btn = 'h-14 flex-1 rounded-full bg-lift text-[17px] font-semibold active:bg-lift-strong'
 export type StartCmd = ScheduledClean['cmd']
 
 export function useVacuumScheduled() {
@@ -62,26 +61,17 @@ export function VacStartSheet({ v, title, subtitle, cmd, edit, onStartNow, onClo
     if (ok) onClose()
   }
   return (
-    <QuickRunSheet eyebrow={edit ? 'Scheduled clean' : 'Start'} title={title} subtitle={`${subtitle}${est ? ` · ~${est} min` : ''}`} onClose={onClose}>
-      <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Starts</p>
-      <div role="radiogroup" aria-label="When to start" className="grid grid-cols-2 rounded-xl border border-edge bg-surface p-[3px]">
-        {([false, true] as const).map((x) => (
-          <button key={String(x)} type="button" role="radio" aria-checked={later === x} onClick={() => setLater(x)}
-            className="flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] text-[13.5px] font-medium transition-colors"
-            style={later === x ? { background: 'var(--color-edge)', color: 'var(--color-ink)' } : { color: 'var(--color-ink-dim)' }}>
-            {x ? <><Clock size={14} />Start at…</> : 'Now'}
-          </button>
-        ))}
-      </div>
-      {later && <StartAt value={at} onChange={setAt} minutes={est ?? 0} color={INK} note={est ? `done ~${timeOf(at + est * 60_000)}` : undefined} />}
+    <QuickRunSheet eyebrow={edit ? 'Scheduled clean' : undefined} title={title} subtitle={`${subtitle}${est ? `, ~${est} min` : ''}`} onClose={onClose}>
+      <When later={later} onChange={setLater} />
+      {later && <StartAt value={at} onChange={setAt} minutes={est ?? 0} note={est ? `done ~${timeOf(at + est * 60_000)}` : undefined} />}
       {later ? (
         <button type="button" disabled={!startOk(at) || busy} onClick={() => void schedule()}
-          className="min-h-12 rounded-xl text-sm font-semibold text-bg active:scale-[0.98] disabled:opacity-40" style={{ background: INK }}>
-          {busy ? 'Saving…' : `${edit ? 'Save' : 'Schedule'} · ${whenLabel(at)}`}
+          className="h-16 rounded-full bg-ink px-6 text-[20px] font-semibold text-on-ink disabled:opacity-40">
+          {busy ? 'Saving…' : `${edit ? 'Save' : 'Schedule'} for ${whenLabel(at)}`}
         </button>
       ) : (
-        <button type="button" onClick={async () => { if (edit) { if (await s.runNow(edit.id)) onClose() } else { onClose(); onStartNow() } }} className="min-h-12 rounded-xl text-sm font-semibold text-bg active:scale-[0.98]" style={{ background: INK }}>
-          Start {title}{est ? ` · ~${est} min` : ''}
+        <button type="button" onClick={async () => { if (edit) { if (await s.runNow(edit.id)) onClose() } else { onClose(); onStartNow() } }} className="h-16 rounded-full bg-ink px-6 text-[20px] font-semibold text-on-ink disabled:opacity-40">
+          Start {title}{est ? `, ~${est} min` : ''}
         </button>
       )}
     </QuickRunSheet>
@@ -96,7 +86,7 @@ export function cleanDetail(v: VacuumState, s: ScheduledClean) {
   const all = s.rooms.length >= v.rooms.length
   const rooms = all ? 'whole home' : s.rooms.map((id) => v.rooms.find((r) => r.id === id)?.name.replace(/ (bedroom|room)$/i, '') ?? id).join(', ')
   const extra = [s.cmd.suction && s.cmd.suction[0].toUpperCase() + s.cmd.suction.slice(1), s.cmd.water && mop && `${s.cmd.water[0].toUpperCase() + s.cmd.water.slice(1)} water`, s.cmd.passes && s.cmd.passes > 1 && `${s.cmd.passes}×`].filter(Boolean)
-  return [mode, rooms, ...extra].join(' · ')
+  return [mode, rooms, ...extra].join(', ')
 }
 
 /** Details: when, what, estimate; Edit · Start now · Cancel (5 s Undo). Skipped / missed: why, Run now · Dismiss. */
@@ -108,25 +98,25 @@ export function VacScheduledSheet({ v, s, onEdit, onCancel, onClose }: { v: Vacu
   const created = new Date(s.createdAt)
   return (
     <QuickRunSheet eyebrow={done ? (s.state === 'skipped' ? 'Clean skipped' : 'Clean missed') : 'Scheduled clean'} title={whenLabel(at)}
-      subtitle={done ? s.reason ?? undefined : `${inLabel(at)} · set ${created.toLocaleDateString('en-US', { weekday: 'short' })} ${timeOf(created.getTime())}`} onClose={onClose}>
-      <div className="flex flex-col gap-0.5 rounded-[10px] border border-edge bg-surface px-3 py-2.5">
-        <span className="text-sm font-semibold">{s.name}</span>
-        <span className="text-[12.5px] text-ink-dim">{cleanDetail(v, s)}</span>
+      subtitle={done ? s.reason ?? undefined : `${inLabel(at)}, set ${created.toLocaleDateString('en-US', { weekday: 'short' })} ${timeOf(created.getTime())}`} onClose={onClose}>
+      <div className="flex flex-col gap-1 rounded-[24px] bg-lift px-5 py-4">
+        <span className="text-[20px] font-semibold">{s.name}</span>
+        <span className="text-[17px] text-ink-dim">{cleanDetail(v, s)}</span>
+        {est !== null && <span className="text-[17px] text-ink-dim">About {est} min{!done && `, done about ${timeOf(at + est * 60_000)}`}</span>}
       </div>
-      {est !== null && <p className="text-[12.5px] text-ink-dim"><span className="font-mono">~{est} min</span>{!done && ` · done ~${timeOf(at + est * 60_000)}`}</p>}
       {done ? (
-        <div className="flex gap-1.5">
-          <button type="button" onClick={async () => { if (await act.runNow(s.id)) onClose() }} className="min-h-11 flex-1 rounded-[10px] text-[13.5px] font-semibold text-bg" style={{ background: INK }}>Run now</button>
-          <button type="button" onClick={async () => { if (await act.dismiss(s.id)) onClose() }} className="min-h-11 flex-1 rounded-[10px] border border-edge bg-surface text-[13.5px] font-medium">Dismiss</button>
+        <div className="flex gap-2.5">
+          <button type="button" onClick={async () => { if (await act.dismiss(s.id)) onClose() }} className={btn}>Dismiss</button>
+          <button type="button" onClick={async () => { if (await act.runNow(s.id)) onClose() }} className="h-14 flex-[1.4] rounded-full bg-ink text-[17px] font-semibold text-on-ink">Run now</button>
         </div>
       ) : (
         <>
-          <p className="text-xs leading-relaxed text-ink-faint">Skips (with a chip) if the robot is already cleaning, cleaned {s.rooms.length === 1 ? 'this room' : 'these rooms'} in the last 2 h, the dock can’t mop, or the battery is under 20%.</p>
-          <div className="flex gap-1.5">
-            <button type="button" onClick={onEdit} className="min-h-11 flex-1 rounded-[10px] border border-edge bg-surface text-[13px] font-medium">Edit</button>
-            <button type="button" onClick={async () => { if (await act.runNow(s.id)) onClose() }} className="min-h-11 flex-1 rounded-[10px] border border-edge bg-surface text-[13px] font-medium">Start now</button>
+          <p className="px-1 text-[17px] leading-relaxed text-ink-dim">Skips (with a chip) if the robot is already cleaning, cleaned {s.rooms.length === 1 ? 'this room' : 'these rooms'} in the last 2 h, the dock can’t mop, or the battery is under 20%.</p>
+          <div className="flex gap-2.5">
+            <button type="button" onClick={onEdit} className={btn}>Edit</button>
+            <button type="button" onClick={() => { onCancel(); onClose() }} className={`${btn} text-critical`}>Cancel it</button>
+            <button type="button" onClick={async () => { if (await act.runNow(s.id)) onClose() }} className="h-14 flex-1 rounded-full bg-ink text-[17px] font-semibold text-on-ink">Start now</button>
           </div>
-          <button type="button" onClick={() => { onCancel(); onClose() }} className="min-h-11 rounded-[10px] text-[13.5px] font-medium" style={{ background: 'rgba(255,107,94,.16)', color: '#ff6b5e' }}>Cancel this clean</button>
         </>
       )}
     </QuickRunSheet>
@@ -149,14 +139,7 @@ export function useCancelCleanWithUndo(): { cancel: (s: ScheduledClean) => void;
   }
   const undo = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; setPending(null) }
   useEffect(() => () => { if (latest.current) { if (timer.current) clearTimeout(timer.current); void actRef.current.cancel(latest.current.id) } }, [])
-  const bar = pending && (
-    <div role="status" className="fixed inset-x-3 bottom-4 z-50 mx-auto flex min-h-[56px] max-w-md items-center gap-2.5 overflow-hidden rounded-xl border border-[#33404c] bg-[#222c36] pl-4 pr-1.5 text-[13px] shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
-      <Clock size={16} className="shrink-0 text-ink-dim" />
-      <span className="min-w-0 flex-1 truncate">Canceled {pending.name} · {whenLabel(Date.parse(pending.at))}</span>
-      <button type="button" onClick={undo} className="flex h-11 items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold hover:bg-[#2a3540]" style={{ color: INK }}><Undo2 size={16} />Undo</button>
-      <span key={pending.id} className="undo-progress absolute bottom-0 left-0 h-[3px] w-full" style={{ background: INK }} />
-    </div>
-  )
+  const bar = pending && <UndoBar id={pending.id} text={`Canceled ${pending.name}, ${whenLabel(Date.parse(pending.at))}`} onUndo={undo} />
   return { cancel, bar }
 }
 
@@ -171,20 +154,16 @@ function shortWhen(t: number) {
 export function NextCleanRow({ s, onOpen }: { s: ScheduledClean; onOpen: () => void }) {
   const warn = s.state !== 'pending'
   return (
-    <button type="button" onClick={onOpen}
-      className="flex min-h-11 w-full items-center gap-2 rounded-xl border bg-surface px-3 text-left text-[13px] font-semibold active:scale-[0.99]"
-      style={{ borderColor: warn ? AMBER : 'color-mix(in srgb, var(--color-vacuum) 70%, transparent)' }}>
-      {warn ? <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: AMBER, boxShadow: `0 0 6px ${AMBER}` }} /> : <Clock size={15} className="shrink-0 text-[#c9d2db]" />}
-      <span className="max-w-[60%] shrink-0 truncate">{warn ? `${s.state === 'skipped' ? 'Skipped' : 'Missed'} · ${s.name}` : s.name}</span>
-      <span className="ml-auto min-w-0 truncate text-right font-mono text-xs font-medium text-ink-dim">{warn ? s.reason : shortWhen(Date.parse(s.at))}</span>
+    <button type="button" onClick={onOpen} className="card2 flex min-h-[68px] w-full items-center gap-3 rounded-[26px] px-5 text-left text-[17px] active:opacity-85">
+      {warn ? <TriangleAlert size={22} className="shrink-0 text-amber" aria-hidden /> : <Clock size={22} strokeWidth={2.1} className="shrink-0 text-ink-dim" aria-hidden />}
+      <span className="min-w-0 truncate font-semibold">{warn ? `${s.state === 'skipped' ? 'Skipped' : 'Missed'}, ${s.name}` : s.name}</span>
+      <span className="ml-auto min-w-0 truncate text-right text-ink-dim">{warn ? s.reason : shortWhen(Date.parse(s.at))}</span>
     </button>
   )
 }
 
 /** The list shown on the card/page: pending first by time, then skipped / missed */
 export const visibleScheduled = (v: VacuumState) => [...(v.scheduled ?? [])].sort((a, b) => (a.state === 'pending' ? 0 : 1) - (b.state === 'pending' ? 0 : 1) || Date.parse(a.at) - Date.parse(b.at))
-
-export { doneBy }
 
 /** A button where a tap does one thing and press-and-hold another (presets: tap = start now, hold = Start sheet) */
 export function HoldButton({ onTap, onHold, children, ...rest }: { onTap: () => void; onHold: () => void; children: ReactNode } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'>) {

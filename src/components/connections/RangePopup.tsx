@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useHome } from '../../lib/useHome'
 import type { RangeModeId, RangeState } from '../../types'
-import { Popup } from './Popup'
+import { IconButton, Popup, PopupTitle } from './Popup'
 import { CooktopArt, OvenArt } from './rangeArt'
 
 // The Range window (1.36.0, "Range window · B revised" on the "Panel Connections Drawer"
@@ -13,8 +13,8 @@ import { CooktopArt, OvenArt } from './rangeArt'
 // While the oven is off, the mode and temperature buttons choose what Start does.
 
 const RED = '#e5484d'
-const AMBER = '#f2c14e'
-const GREY = '#8493a1'
+const AMBER = 'var(--color-amber)'
+const GREY = 'var(--color-ink-dim)'
 
 /** "0:42:10" */
 function hms(sec: number) {
@@ -41,15 +41,11 @@ export function RangePopup({ onClose }: { onClose: () => void }) {
   const r = data?.range ?? null
   return (
     <Popup label="Range" width={1040} onClose={onClose}
-      header={
-        <div className="flex items-center gap-3">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a7b4c2" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3.5" y="3" width="17" height="18" rx="2" /><path d="M3.5 8h17" /><rect x="7" y="11" width="10" height="7" rx="1" /></svg>
-          <h2 className="font-display text-2xl font-semibold">Range</h2>
-          <span className="text-sm text-ink-dim">GE Profile</span>
-        </div>
-      }>
+      header={<PopupTitle title="Range" sub="GE Profile" icon={
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3.5" y="3" width="17" height="18" rx="2" /><path d="M3.5 8h17" /><rect x="7" y="11" width="10" height="7" rx="1" /></svg>
+      } />}>
       {!r ? (
-        <p className="py-6 text-center text-sm text-ink-dim">The range isn’t in Home Assistant right now.</p>
+        <p className="py-6 text-center text-[17px] text-ink-dim">The range isn’t in Home Assistant right now.</p>
       ) : (
         <RangeBody r={r} />
       )}
@@ -113,29 +109,29 @@ function RangeBody({ r }: { r: RangeState }) {
   const disp = !live ? '— —' : o.on ? (o.mode === 'broil' ? 'BROIL' : o.mode === 'warm' ? 'WARM' : o.preheating ? `PRE ${o.temp ?? ''}°` : `${o.setTemp ?? o.temp ?? ''}°`) : lightOn ? 'LIGHT' : 'OFF'
   const statusLine = !live ? 'Can’t reach the range'
     : !o.on ? 'Off'
-    : o.preheating && o.setTemp ? `Preheating to ${o.setTemp}° · ${o.label}`
-    : pendingTemp !== null ? `${o.label} · setting ${pendingTemp}°`
-    : o.setTemp ? `${o.label} ${o.setTemp}° · At temp` : `${o.label} · On`
+    : o.preheating && o.setTemp ? `${o.label}, preheating to ${o.setTemp}°`
+    : pendingTemp !== null ? `${o.label}, setting ${pendingTemp}°`
+    : o.setTemp ? `${o.label} ${o.setTemp}°, at temperature` : `${o.label}, on`
   const preheatPct = o.preheating && o.setTemp && o.temp ? Math.round(Math.max(0, Math.min(1, (o.temp - 100) / Math.max(1, o.setTemp - 100))) * 100) : null
 
   return (
     <div className="flex flex-col gap-4">
       {r.lost && (
-        <div className="rounded-xl border border-dashed px-4 py-2.5 text-sm" style={{ borderColor: RED, color: '#ff9a9a', background: 'rgba(229,72,77,0.08)' }} role="status">
+        <div className="rounded-[22px] bg-critical-dim px-5 py-3.5 text-[17px] font-semibold text-critical" role="status">
           Home Assistant lost the range at {clock(r.lost.since)} while the {r.lost.oven && r.lost.cooktop ? 'oven and cooktop were' : r.lost.oven ? 'oven was' : 'cooktop was'} on. Check the stove.
         </div>
       )}
       <div className="grid grid-cols-1 gap-[22px] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {/* Cooktop */}
-        <div className="flex flex-col gap-3.5 rounded-2xl border border-[#232c35] bg-[#11171d] p-4">
+        <div className="flex flex-col gap-3.5 rounded-[28px] bg-well p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-[0.08em] text-ink-dim">Cooktop</span>
+            <span className="text-[17px] text-ink-dim">Cooktop</span>
             <Status on={top} label={!live || !r.cooktop ? '—' : top ? 'On' : 'Off'} />
           </div>
           <div className="w-full" style={{ aspectRatio: '300 / 240' }}><CooktopArt on={top} /></div>
           <div className="flex items-baseline justify-between px-0.5 pt-1">
-            <span className="text-xs uppercase tracking-[0.08em] text-ink-dim">Cooktop on for</span>
-            <span className="font-mono text-[28px]" style={{ color: top ? '#ff8f8f' : '#56636f' }}>{topFor}</span>
+            <span className="text-[17px] text-ink-dim">Cooktop on for</span>
+            <span className="font-display text-[30px] font-semibold" style={{ color: top ? 'var(--color-critical)' : 'var(--color-ink-faint)' }}>{topFor}</span>
           </div>
         </div>
 
@@ -146,13 +142,13 @@ function RangeBody({ r }: { r: RangeState }) {
               <OvenArt glow={glow} preheat={o.preheating} lightOn={lightOn && !o.on ? 0.55 : 0} disp={disp} dispColor={o.on ? '#ffb27a' : '#9fb0c0'} />
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-xs uppercase tracking-[0.08em] text-ink-dim">Oven</span>
-              <span className="font-display text-[52px] font-semibold leading-none" style={{ color: o.on ? RED : GREY }}>{o.temp !== null && live ? `${o.temp}°` : '—'}</span>
-              <span className="text-[15px] text-ink-dim" role="status">{statusLine}</span>
+              <span className="text-[17px] text-ink-dim">Oven</span>
+              <span className="font-display text-[52px] font-semibold leading-none" style={{ color: o.on ? 'var(--color-critical)' : undefined }}>{o.temp !== null && live ? `${o.temp}°` : '—'}</span>
+              <span className="text-[17px] text-ink-dim" role="status">{statusLine}</span>
               {preheatPct !== null && (
-                <div className="h-1.5 w-[190px] overflow-hidden rounded-full bg-[#29333d]"><div className="h-full" style={{ width: `${preheatPct}%`, background: RED }} /></div>
+                <div className="h-1.5 w-[190px] overflow-hidden rounded-full bg-lift"><div className="h-full" style={{ width: `${preheatPct}%`, background: RED }} /></div>
               )}
-              {!o.on && !fixed && live && <span className="text-xs text-ink-faint">Start: {o.modes.find((m) => m.id === plan.mode)?.label} {plan.temp}°</span>}
+              {!o.on && !fixed && live && <span className="text-[16px] text-ink-faint">Start: {o.modes.find((m) => m.id === plan.mode)?.label} {plan.temp}°</span>}
             </div>
           </div>
 
@@ -161,8 +157,7 @@ function RangeBody({ r }: { r: RangeState }) {
               const sel = m.id === mode
               return (
                 <button key={m.id} role="radio" aria-checked={sel} disabled={!live || !m.available} onClick={() => pick(m.id)}
-                  className="h-11 rounded-[10px] border px-1 text-[13px] transition-colors hover:bg-[#232c35] disabled:opacity-40"
-                  style={sel ? { borderColor: 'rgba(229,72,77,0.6)', background: 'rgba(229,72,77,0.14)', color: '#ff9a9a' } : { borderColor: '#29333d', background: '#1c242c', color: '#e8edf2' }}>
+                  className={`h-14 whitespace-nowrap rounded-full text-[16px] font-semibold disabled:opacity-40 ${sel ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong'}`}>
                   {m.label}
                 </button>
               )
@@ -170,25 +165,25 @@ function RangeBody({ r }: { r: RangeState }) {
           </div>
 
           <div className="grid grid-cols-4 gap-2">
-            <Btn label="5°" aria="Temperature down" disabled={!live || fixed} onClick={() => step(-5)}><path d="M6 12h12" /></Btn>
-            <Btn label="5°" aria="Temperature up" disabled={!live || fixed} onClick={() => step(5)}><path d="M6 12h12M12 6v12" /></Btn>
-            <Btn label={lightOn ? 'Light on' : 'Light'} aria="Oven light" pressed={lightOn} disabled={!live || !r.light} tint={lightOn ? AMBER : null} onClick={toggleLight}>
+            <IconButton label="5°" aria="Temperature down" disabled={!live || fixed} onClick={() => step(-5)}><path d="M6 12h12" /></IconButton>
+            <IconButton label="5°" aria="Temperature up" disabled={!live || fixed} onClick={() => step(5)}><path d="M6 12h12M12 6v12" /></IconButton>
+            <IconButton label={lightOn ? 'Light on' : 'Light'} aria="Oven light" pressed={lightOn} disabled={!live || !r.light} color={lightOn ? AMBER : null} onClick={toggleLight}>
               <path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
-            </Btn>
-            <Btn label={o.on ? 'Turn off' : 'Start'} aria={o.on ? 'Turn the oven off' : 'Start the oven'} disabled={!live || busy || !canStart} tint={o.on ? RED : null} onClick={() => void power()}>
+            </IconButton>
+            <IconButton label={o.on ? 'Turn off' : 'Start'} aria={o.on ? 'Turn the oven off' : 'Start the oven'} disabled={!live || busy || !canStart} color={o.on ? 'var(--color-critical)' : null} onClick={() => void power()}>
               <path d="M12 3v8" /><path d="M6.3 7.3a8 8 0 1 0 11.4 0" />
-            </Btn>
+            </IconButton>
           </div>
           {!o.on && live && (
-            <span className="text-[13px]" style={{ color: o.remoteEnabled ? GREY : AMBER }}>
+            <span className="text-[16px]" style={{ color: o.remoteEnabled ? GREY : AMBER }}>
               {o.remoteEnabled ? 'Remote Enable is on at the range' : 'Start needs Remote Enable pressed on the range'}
             </span>
           )}
 
-          <div className="mt-auto flex flex-col gap-2 rounded-[14px] border border-[#232c35] bg-[#11171d] px-4 py-3">
+          <div className="mt-auto flex flex-col gap-2 rounded-[24px] bg-well px-5 py-3.5">
             <div className="flex items-baseline justify-between">
-              <span className="text-xs uppercase tracking-[0.08em] text-ink-dim">Oven on for</span>
-              <span className="font-mono text-[28px]" style={{ color: o.on ? '#ff8f8f' : '#56636f' }}>{ovenFor}</span>
+              <span className="text-[17px] text-ink-dim">Oven on for</span>
+              <span className="font-display text-[30px] font-semibold" style={{ color: o.on ? 'var(--color-critical)' : 'var(--color-ink-faint)' }}>{ovenFor}</span>
             </div>
             {cookLeft !== null && cookLeft > 0 && <TimerLine label="Cook timer" sec={cookLeft} />}
             {kitchenLeft !== null && kitchenLeft > 0 && <TimerLine label="Kitchen timer" sec={kitchenLeft} />}
@@ -200,9 +195,9 @@ function RangeBody({ r }: { r: RangeState }) {
 }
 
 function Status({ on, label }: { on: boolean; label: string }) {
-  const c = on ? RED : GREY
+  const c = on ? 'var(--color-critical)' : GREY
   return (
-    <span className="flex items-center gap-2 text-base" role="status">
+    <span className="flex items-center gap-2 text-[17px]" role="status">
       <span className="h-2 w-2 rounded-full" style={{ background: c, boxShadow: `0 0 8px ${c}` }} aria-hidden />
       <span className="font-semibold" style={{ color: c }}>{label}</span>
     </span>
@@ -211,21 +206,9 @@ function Status({ on, label }: { on: boolean; label: string }) {
 
 function TimerLine({ label, sec }: { label: string; sec: number }) {
   return (
-    <div className="flex items-baseline justify-between border-t border-[#232c35] pt-2">
-      <span className="text-xs uppercase tracking-[0.08em] text-ink-dim">{label}</span>
-      <span className="font-mono text-lg text-ink">{hms(sec)} left</span>
+    <div className="flex items-baseline justify-between pt-1">
+      <span className="text-[17px] text-ink-dim">{label}</span>
+      <span className="font-mono text-[20px] text-ink">{hms(sec)} left</span>
     </div>
-  )
-}
-
-function Btn({ label, aria, disabled, pressed, tint, onClick, children }:
-  { label: string; aria: string; disabled?: boolean; pressed?: boolean; tint?: string | null; onClick: () => void; children: ReactNode }) {
-  return (
-    <button onClick={onClick} disabled={disabled} aria-label={aria} aria-pressed={pressed}
-      className="flex h-16 flex-col items-center justify-center gap-1 rounded-xl border text-xs transition-colors hover:bg-[#232c35] disabled:opacity-40 disabled:hover:bg-surface-raised"
-      style={tint ? { borderColor: `${tint}a6`, background: `${tint}29`, color: tint === RED ? '#ff9a9a' : tint } : { borderColor: '#29333d', background: '#1c242c', color: '#e8edf2' }}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
-      <span>{label}</span>
-    </button>
   )
 }

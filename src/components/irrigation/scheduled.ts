@@ -32,14 +32,14 @@ export function inLabel(t: number, now = Date.now()) {
 /** "Back Lawn 10m" or "2 zones · 15m" */
 export function zonesLabel(zones: { name: string; minutes: number }[]) {
   const total = zones.reduce((n, z) => n + z.minutes, 0)
-  return zones.length === 1 ? `${zones[0].name} ${total}m` : `${zones.length} zones · ${total}m`
+  return zones.length === 1 ? `${zones[0].name} ${total}m` : `${zones.length} zones, ${total}m`
 }
 
 /** "Back Lawn 10m", "2 zones · 15m", or a schedule: "Lawns · 3 zones · ~19m" */
 export function runLabel(r: Pick<ScheduledQuickRun, 'zones' | 'schedule'>) {
   if (!r.schedule) return zonesLabel(r.zones)
   const n = r.zones.length
-  return `${r.schedule} · ${n} zone${n === 1 ? '' : 's'} · ~${totalMinutes(r.zones)}m`
+  return `${r.schedule}, ${n} zone${n === 1 ? '' : 's'}, ~${totalMinutes(r.zones)}m`
 }
 
 export const totalMinutes = (zones: { minutes: number }[]) => zones.reduce((n, z) => n + z.minutes, 0)

@@ -22,16 +22,16 @@ const LIGHTS: { id: HolidaySettings['lights']; label: string }[] = [
 function status(t: HolidayTheme, h: HolidaySettings, now: Date) {
   if (h.mode === 'off') return 'Off'
   if (h.mode === 'on') return 'On (all year)'
-  if (inSeason(t, now)) return `Auto · ${dateRange(t)} · on now`
+  if (inSeason(t, now)) return `Auto, ${dateRange(t)}, on now`
   const n = daysUntil(t, now)
-  return `Auto · ${dateRange(t)} · starts in ${n} day${n === 1 ? '' : 's'}`
+  return `Auto, ${dateRange(t)}, starts in ${n} day${n === 1 ? '' : 's'}`
 }
 
 export function HolidaySection({ icon }: { icon: ReactNode }) {
   const { data } = useHome()
   const [open, setOpen] = useState(false)
   const now = new Date()
-  const summary = HOLIDAY_THEMES.map((t) => `${t.name} · ${status(t, holidaySettings(data?.holidays, t.id), now)}`).join(' · ')
+  const summary = HOLIDAY_THEMES.map((t) => `${t.name}, ${status(t, holidaySettings(data?.holidays, t.id), now)}`).join(', ')
   return (
     <Section icon={icon} title="Holiday themes" summary={summary} open={open} onToggle={() => setOpen((o) => !o)}>
       {HOLIDAY_THEMES.map((t) => <ThemeBlock key={t.id} theme={t} />)}
@@ -68,29 +68,29 @@ function ThemeBlock({ theme }: { theme: HolidayTheme }) {
     : h.mode === 'on' ? 'Shows all year until you switch it back' : 'The screensaver stays as it is today'
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-5">
       <div className="flex items-baseline justify-between">
-        <span className="text-[15px] font-medium">{theme.name}</span>
-        <span className="text-xs text-ink-dim">{dateRange(theme)}</span>
+        <span className="text-[17px] font-semibold">{theme.name}</span>
+        <span className="text-[17px] text-ink-dim">{dateRange(theme)}</span>
       </div>
       <div>
         <Choices items={MODES} value={h.mode} onPick={(mode) => change({ mode })} label={`${theme.name} screensaver`} />
-        <div className="mt-1.5 text-xs text-ink-dim">{help}</div>
+        <div className="mt-2 text-[17px] text-ink-dim">{help}</div>
       </div>
-      <div className="flex flex-col gap-3.5" style={{ opacity: h.mode === 'off' ? 0.5 : 1 }}>
+      <div className="flex flex-col gap-5" style={{ opacity: h.mode === 'off' ? 0.5 : 1 }}>
         <Slider label="Scene brightness" value={h.scene} min={30} max={100} step={5} onChange={(v) => change({ scene: v }, 350)} />
         <div>
-          <div className="mb-2 text-[15px] font-medium">Snow</div>
+          <div className="mb-2.5 text-[17px] font-semibold">Snow</div>
           <Choices items={SNOW} value={h.snow} onPick={(snow) => change({ snow })} label="Snow amount" />
         </div>
         <div>
-          <div className="mb-2 text-[15px] font-medium">Christmas lights</div>
+          <div className="mb-2.5 text-[17px] font-semibold">Christmas lights</div>
           <Choices items={LIGHTS} value={h.lights} onPick={(lights) => change({ lights })} label="How many Christmas lights" />
         </div>
         <Slider label="Light brightness" value={h.glow} min={25} max={100} step={5} onChange={(v) => change({ glow: v }, 350)} />
       </div>
       <button onClick={() => window.dispatchEvent(new CustomEvent(SCREENSAVER_PREVIEW_EVENT, { detail: { theme: theme.id } }))}
-        className="h-12 rounded-xl border border-edge bg-[#1b232b] text-sm font-medium text-ink hover:bg-[#232c35]">
+        className="h-14 rounded-full bg-lift text-[17px] font-semibold active:bg-lift-strong">
         Preview {theme.name}
       </button>
     </div>
@@ -103,8 +103,7 @@ function Choices<T extends string>({ items, value, onPick, label }:
     <div role="group" aria-label={label} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it) => (
         <button key={it.id} onClick={() => onPick(it.id)} aria-pressed={value === it.id}
-          className="h-11 rounded-[10px] border text-[13px] font-medium text-ink"
-          style={{ background: value === it.id ? '#1c3438' : 'transparent', borderColor: value === it.id ? '#35c2d6' : '#29333d' }}>
+          className={`h-12 rounded-full text-[17px] font-semibold ${value === it.id ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong'}`}>
           {it.label}
         </button>
       ))}

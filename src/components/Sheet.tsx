@@ -1,45 +1,52 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 
 /**
- * The bottom sheet used by the Tesla Climate and Charging panels and the
- * vacuum tools: slides up over the dashboard, a Done button closes it, so
- * does tapping outside it or pressing Escape.
+ * The pop-up used by the light, Tesla, vacuum, calendar and shopping panels:
+ * a card in the middle of the Slate, a panel from the bottom on a phone.
+ * The × closes it, so does tapping outside it or pressing Escape.
  */
-export function Sheet({ title, subtitle, onClose, children, wide = true }:
-  { title: string; subtitle?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Sheet({ title, subtitle, onClose, children, wide = true, icon, color, action, top }:
+  { title: string; subtitle?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; icon?: ReactNode; color?: string
+    /** A button beside the × (Save) */ action?: ReactNode
+    /** Near the top of the Slate instead of the middle, clear of the on-screen keyboard */ top?: boolean }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [onClose])
 
-  return (
-    <div className="sheet-backdrop fixed inset-0 z-40 flex items-end justify-center bg-black/55" onClick={onClose}>
+  return createPortal(
+    <div data-sheet className={`sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-scrim ${top ? 'fit:items-start fit:pt-6' : 'fit:items-center'}`} onClick={(e) => { e.stopPropagation(); onClose() }}>
       <div role="dialog" aria-modal aria-label={title}
-        className={`sheet-up flex max-h-[94vh] w-full flex-col gap-5 overflow-y-auto rounded-t-3xl border border-b-0 border-edge bg-surface-raised px-5 pb-8 pt-3.5 shadow-[0_-16px_40px_rgba(0,0,0,0.5)] md:px-10 ${wide ? 'max-w-4xl' : 'max-w-lg'}`}
+        className={`sheet-up flex max-h-[94vh] w-full flex-col gap-5 overflow-y-auto rounded-t-[30px] bg-surface p-5 pb-8 text-ink shadow-[0_30px_90px_rgba(0,0,0,.35)] [scrollbar-width:none] md:p-7 fit:rounded-[34px] fit:pb-7 fit:has-[[data-wide]]:max-w-[1040px] ${wide ? 'max-w-[920px]' : 'max-w-[560px]'}`}
         onClick={(e) => e.stopPropagation()}>
-        <div className="h-1 w-11 shrink-0 self-center rounded-full bg-[#3a4652]" />
-        <div className="flex items-start gap-4">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <h2 className="font-display text-[26px] font-semibold leading-tight">{title}</h2>
-            {subtitle && <span className="text-[15px] text-ink-dim">{subtitle}</span>}
+        <div className="flex items-center gap-4">
+          {icon && <span className="flex h-15 w-15 shrink-0 items-center justify-center rounded-full bg-lift" style={{ color }}>{icon}</span>}
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="font-display text-[26px] font-semibold leading-tight tracking-tight fit:text-[30px]">{title}</h2>
+            {subtitle && <span className="text-[17px] text-ink-dim">{subtitle}</span>}
           </div>
-          <button onClick={onClose} className="ml-auto flex h-11 shrink-0 items-center rounded-full bg-[#252e38] px-5 text-[15px] font-medium text-ink hover:bg-[#2c3640]">Done</button>
+          <span className="ml-auto" />
+          {action}
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-lift text-ink active:bg-lift-strong"><X size={26} strokeWidth={2.3} aria-hidden /></button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
-/** On/off switch matching the mockups (green when on unless told otherwise) */
-export function Switch({ on, onChange, label, color = '#4fd18b', disabled }:
+/** On/off switch (green when on unless told otherwise) */
+export function Switch({ on, onChange, label, color = 'var(--color-good)', disabled }:
   { on: boolean; onChange: (v: boolean) => void; label: string; color?: string; disabled?: boolean }) {
   return (
     <button role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
-      className="flex h-8 w-[52px] shrink-0 rounded-full p-1 transition-colors disabled:opacity-40"
-      style={{ background: on ? color : '#3a4652', justifyContent: on ? 'flex-end' : 'flex-start' }}>
-      <span className="h-6 w-6 rounded-full bg-ink" />
+      className="flex h-9 w-[60px] shrink-0 rounded-full p-1 transition-colors disabled:opacity-40"
+      style={{ background: on ? color : 'var(--color-lift-strong)', justifyContent: on ? 'flex-end' : 'flex-start' }}>
+      <span className="h-7 w-7 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,.3)]" />
     </button>
   )
 }

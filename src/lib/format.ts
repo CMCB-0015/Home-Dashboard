@@ -33,11 +33,6 @@ export function hourLabel(iso: string): string {
   return `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`
 }
 
-export function dayLabel(iso: string, index: number): string {
-  if (index === 0) return 'Today'
-  return new Date(iso + (iso.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('en-US', { weekday: 'short' })
-}
-
 export function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }

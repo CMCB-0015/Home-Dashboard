@@ -145,8 +145,8 @@ export function HomeProvider({ children }: { children: ReactNode }) {
     } catch {
       if (!opts?.quiet) {
         setNotice(liveRef.current
-          ? 'Couldn’t reach the dashboard server — nothing changed'
-          : 'Demo mode — the dashboard isn’t connected, so nothing actually happened')
+          ? 'Couldn’t reach the dashboard server. Nothing changed'
+          : 'Demo mode: the dashboard isn’t connected, so nothing actually happened')
       }
       return false
     }

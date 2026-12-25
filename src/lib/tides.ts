@@ -1,8 +1,5 @@
 import type { TideEvent } from '../types'
 
-/** Fired by the pager with the page now showing (0 = Home, 1 = calendar / weather / list) */
-export const PAGE_EVENT = 'panel-page'
-
 export interface Tide { t: number; ft: number; high: boolean }
 
 export const toTides = (events: TideEvent[]): Tide[] =>

@@ -127,6 +127,7 @@ export async function nwsForecast(lat: number, lon: number) {
     precipitation_probability: POP.map((v) => (v === null ? 0 : Math.round(v))),
     precipitation: QPF, weather_code: code, is_day: isDay,
     relative_humidity_2m: RH, dew_point_2m: Td, uv_index: starts.map(() => null),
+    wind_speed_10m: WS, wind_direction_10m: WD, wind_gusts_10m: WG,
   }
   const day = (d: number) => Array.from({ length: 24 }, (_, h) => d * 24 + h)
   const num = (a: (number | null)[]) => a.filter((v): v is number => typeof v === 'number')
@@ -158,7 +159,7 @@ export async function nwsForecast(lat: number, lon: number) {
   const ci = Math.min(starts.length - 1, Math.max(0, Math.floor((now - midnight) / HOUR)))
   const current = {
     temperature_2m: T[ci], apparent_temperature: AT[ci] ?? T[ci], relative_humidity_2m: RH[ci], dew_point_2m: Td[ci],
-    weather_code: code[ci], is_day: isDay[ci], wind_speed_10m: WS[ci] ?? 0, wind_direction_10m: WD[ci] ?? 0,
+    weather_code: code[ci], is_day: isDay[ci], wind_speed_10m: WS[ci] ?? 0, wind_direction_10m: WD[ci] ?? 0, wind_gusts_10m: WG[ci] ?? null,
   }
   if (current.temperature_2m === null) throw new Error('National Weather Service forecast has no temperature for now')
   return { utc_offset_seconds: offset, current, hourly, daily }

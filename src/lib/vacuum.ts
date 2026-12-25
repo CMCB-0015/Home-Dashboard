@@ -24,7 +24,7 @@ export function fullOrder(rooms: readonly { id: string }[]): string[] {
 
 /** Where the dot goes: middle of the room's labelled box */
 export function roomCenter(r: VacuumRoom): [number, number] {
-  const m = r.rects[r.main] ?? r.rects[0]
+  const m = r.rects[r.main] ?? r.rects[0] ?? [0, 0, 0, 0]
   return [m[0] + m[2] / 2, m[1] + m[3] / 2]
 }
 

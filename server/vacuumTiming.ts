@@ -311,7 +311,7 @@ export function removeTiming(kind: 'runs' | 'rooms', mode: CleanMode, key: strin
   const xs = src[mode]?.[key]
   if (!xs || !xs[index]) throw new Error('That run is no longer in the list')
   // Guard against the list having moved on (a new run came in) since the screen was drawn
-  if ((xs[index].at ?? null) !== (at ?? null)) throw new Error('The list changed — close and open Run times again')
+  if ((xs[index].at ?? null) !== (at ?? null)) throw new Error('The list changed. Close and open Run times again')
   const removed = xs.splice(index, 1)[0]
   if (!xs.length) delete src[mode]![key]
   void cacheSet(kind === 'rooms' ? 'vacuum-room-times-v2' : 'vacuum-run-times', src)

@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type React from 'react'
-import { Camera as CameraIcon, Loader2, RotateCcw, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
+import { LoaderCircle, RotateCcw, X } from 'lucide-react'
 import { useLiveStream } from './useLiveStream'
-import { categories } from '../../lib/categories'
-import { Segmented } from '../Buttons'
-import { BatteryTag } from '../tiles/CamerasCard'
+import { BatteryTag } from './Snapshot'
 import type { Camera } from '../../types'
 import { IDLE_EVENT } from '../IdleOverlay'
 
-const cfg = categories.cameras
-
 /**
- * Live view pop-up. Same frame as the Twilight / The Brief pop-up: slides up
- * over the dashboard, closes with the X, a swipe down on the top bar, the
- * dimmed edge or Escape. The camera only streams while this is open — closing
+ * Live view pop-up. Closes with the ×, a swipe down on the top bar, the dimmed
+ * edge or Escape. The camera only streams while this is open — closing
  * it ends the stream (battery camera). Switching cameras ends one stream and
  * starts the other. If the screen goes to the background the stream ends and
  * the pop-up closes.
@@ -68,67 +65,53 @@ export function CameraSheet({ cameras, startId, onClose }:
   }
   const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
 
-  return (
-    <div className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/60 md:px-6 md:pt-5" onClick={onClose}>
+  return createPortal(
+    <div data-sheet className="sheet-backdrop fixed inset-0 z-50 flex items-end justify-center bg-scrim fit:items-center fit:p-6" onClick={(e) => { e.stopPropagation(); onClose() }}>
       <div role="dialog" aria-modal aria-label={`${cam.name} live view`}
-        className="sheet-up flex h-full w-full max-w-[1400px] flex-col overflow-hidden border-edge bg-surface shadow-[0_-16px_40px_rgba(0,0,0,0.5)] md:rounded-t-3xl md:border md:border-b-0"
+        className="sheet-up flex h-full w-full max-w-[1400px] flex-col overflow-hidden bg-surface text-ink shadow-[0_30px_90px_rgba(0,0,0,.35)] fit:rounded-[34px]"
         style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : 'transform 0.2s ease-out' }}
         onClick={(e) => e.stopPropagation()}>
-        <span className="h-[3px] shrink-0" style={{ background: cfg.color }} aria-hidden />
-        <div className="flex shrink-0 cursor-grab touch-none flex-col border-b border-edge" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <div className="mt-2 h-1 w-11 self-center rounded-full bg-[#3a4652]" aria-hidden />
-          <div className="flex items-center gap-3 py-1.5 pl-5 pr-3">
-            <CameraIcon size={16} style={{ color: cfg.color }} aria-hidden />
-            <h2 className="font-display text-[17px] font-semibold">{cam.name}</h2>
-            {phase === 'live'
-              ? <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e2584a]" />Live <span className="font-mono text-ink-dim">{clock}</span></span>
-              : <span className="text-[13px] text-ink-dim">{phase === 'connecting' ? 'Waking the camera…' : phase === 'ended' ? 'Live view ended' : 'Not connected'}</span>}
-            <span className="ml-auto" />
-            <BatteryTag pct={cam.battery} solar={cam.solar} />
-            <button onClick={onClose} aria-label="Close live view"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-raised text-ink hover:bg-[#252e38]">
-              <X size={19} aria-hidden />
-            </button>
-          </div>
+        <div className="flex shrink-0 cursor-grab touch-none items-center gap-4 px-5 py-4 md:px-6" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <h2 className="font-display text-[24px] font-semibold md:text-[30px]">{cam.name}</h2>
+          {phase === 'live'
+            ? <span className="flex items-center gap-2 text-[17px] font-semibold"><span className="h-3 w-3 animate-pulse rounded-full bg-red" />Live <span className="font-medium text-ink-dim tabular-nums">{clock}</span></span>
+            : <span className="truncate text-[17px] text-ink-dim">{phase === 'connecting' ? 'Waking the camera…' : phase === 'ended' ? 'Live view ended' : 'Not connected'}</span>}
+          <span className="ml-auto" />
+          <BatteryTag pct={cam.battery} solar={cam.solar} />
+          <button type="button" onClick={onClose} aria-label="Close live view" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-lift active:bg-lift-strong"><X size={26} strokeWidth={2.3} aria-hidden /></button>
         </div>
 
-        <div className="relative flex min-h-0 flex-1 items-center justify-center bg-black p-3 md:p-5">
-          <div className="relative aspect-video max-h-full w-full max-w-full overflow-hidden rounded-xl" style={{ maxWidth: 'calc((100vh - 190px) * 16 / 9)' }}>
+        <div className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+          <div className="relative aspect-video max-h-full w-full max-w-full overflow-hidden" style={{ maxWidth: 'calc((100vh - 210px) * 16 / 9)' }}>
             {cam.snapshotUrl && phase !== 'live' && (
               <img src={cam.snapshotUrl} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'blur(6px) brightness(.45)' }} />
             )}
             <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full bg-black object-contain"
               style={{ opacity: phase === 'live' ? 1 : 0, transition: 'opacity .3s' }} />
             {(phase === 'connecting' || (phase === 'error' && !showError)) && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-ink">
-                <Loader2 size={26} className="animate-spin" style={{ color: cfg.color }} aria-hidden />
-                <span className="font-medium">Starting live view</span>
-                <span className="text-xs text-ink-dim">Battery cameras take a few seconds to wake</span>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-white">
+                <LoaderCircle size={40} className="animate-spin" aria-hidden />
+                <span className="text-[24px] font-semibold">Starting live view</span>
+                <span className="text-[17px] opacity-80">Battery cameras take a few seconds to wake</span>
               </div>
             )}
             {(showError || phase === 'ended') && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-sm text-ink">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center text-[20px] text-white">
                 <span className="max-w-[46ch]">{error ?? 'Live view ended to save the camera’s battery.'}</span>
-                <button onClick={() => { retried.current = false; setAttempt((n) => n + 1) }}
-                  className="flex h-10 items-center gap-2 rounded-full border border-edge bg-surface-raised px-4 text-sm font-medium hover:bg-[#252e38]">
-                  <RotateCcw size={15} aria-hidden /> {phase === 'ended' ? 'Watch again' : 'Try again'}
+                <button type="button" onClick={() => { retried.current = false; setAttempt((n) => n + 1) }} className="flex h-14 items-center gap-2.5 rounded-full bg-white px-6 text-[17px] font-semibold text-[#15212b]">
+                  <RotateCcw size={20} aria-hidden />{phase === 'ended' ? 'Watch again' : 'Try again'}
                 </button>
               </div>
-            )}
-            {phase === 'live' && (
-              <>
-                <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-[#e2584a] px-2 py-0.5 text-[11px] font-bold tracking-wider text-white">LIVE</span>
-              </>
             )}
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-edge px-5 py-3">
-          <Segmented label="Camera" value={cam.id} onChange={setId} color={cfg.color} dim={cfg.dim}
-            options={cameras.map((c) => ({ value: c.id, label: c.name }))} />
-          <span className="ml-auto text-[12px] text-ink-faint">Live video stops when you close this · saves battery</span>
+        <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-4 md:px-6">
+          {cameras.map((c) => <button key={c.id} type="button" aria-pressed={c.id === cam.id} onClick={() => setId(c.id)} className={`h-14 rounded-full px-6 text-[17px] font-semibold ${c.id === cam.id ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong'}`}>{c.name}</button>)}
+          <Link to="/cameras" onClick={onClose} className="ml-auto flex h-14 items-center rounded-full px-5 text-[17px] font-semibold text-ink-dim active:bg-lift">All cameras</Link>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

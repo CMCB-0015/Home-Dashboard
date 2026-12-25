@@ -133,9 +133,9 @@ function post(url: string, body: unknown, headers: Record<string, string>): Prom
 export function explain(status: number, text: string, api = 'Routes API'): string {
   let msg = ''
   try { msg = JSON.parse(text)?.error?.message ?? '' } catch { /* not JSON */ }
-  if (/has not been used|is disabled|SERVICE_DISABLED/i.test(msg + text)) return `The ${api} isn’t turned on for the Google Cloud project — turn it on in Cloud Console (APIs & Services → Library → ${api})`
-  if (/referer|referrer/i.test(msg + text)) return `Google refused the request because of the key’s website restriction — it needs to allow ${panelUrl()}*`
-  if (/not authorized to use this (service or )?API|API_KEY_SERVICE_BLOCKED|blocked/i.test(msg + text)) return `The Maps key isn’t allowed to use the ${api} — add “${api}” to the key’s API restrictions in Cloud Console`
+  if (/has not been used|is disabled|SERVICE_DISABLED/i.test(msg + text)) return `The ${api} isn’t turned on for the Google Cloud project. Turn it on in Cloud Console (APIs & Services → Library → ${api})`
+  if (/referer|referrer/i.test(msg + text)) return `Google refused the request because of the key’s website restriction. It needs to allow ${panelUrl()}*`
+  if (/not authorized to use this (service or )?API|API_KEY_SERVICE_BLOCKED|blocked/i.test(msg + text)) return `The Maps key isn’t allowed to use the ${api}. Add “${api}” to the key’s API restrictions in Cloud Console`
   if (/billing/i.test(msg + text)) return `Google wants billing turned on for the Cloud project to use the ${api}`
   if (status === 400 || status === 403) return `Google refused the route request (${status})${msg ? `: ${msg}` : ''}`
   return `Google route request failed (${status || 'no answer'})`

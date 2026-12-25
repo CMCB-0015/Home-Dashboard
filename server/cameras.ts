@@ -305,13 +305,13 @@ export function cameraAlerts(cams: Camera[]): AlertItem[] {
     else if (c.battery !== null && c.battery <= 20) out.push({ id: `cam-batt-${c.id}`, category: 'cameras', severity: 'warning', message: `Battery ${c.battery}%`, deviceName: c.name, timestamp: new Date().toISOString() })
   }
   if (bridgeStuck()) {
-    out.push({ id: 'cam-bridge-stuck', category: 'cameras', severity: 'warning', deviceName: 'Cameras', message: 'eufy bridge not answering · tap to restart it', timestamp: new Date(bridgeStuckSince!).toISOString(), link: eufyBridgeUrl() })
+    out.push({ id: 'cam-bridge-stuck', category: 'cameras', severity: 'warning', deviceName: 'Cameras', message: 'Eufy bridge not answering, tap to restart it', timestamp: new Date(bridgeStuckSince!).toISOString(), link: eufyBridgeUrl() })
   }
   if (cameraRestore.length && !stargaze) {
-    out.push({ id: 'cam-stargaze-restore', category: 'cameras', severity: 'warning', deviceName: 'Stargazing over', message: `${cameraRestore.map((id) => ha.name(ha.states.get(id) ?? { entity_id: id, state: '', attributes: {} } as HAState).replace(/ Enabled$/, '')).join(' and ')} camera not back on yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuck() ? eufyBridgeUrl() : undefined })
+    out.push({ id: 'cam-stargaze-restore', category: 'cameras', severity: 'warning', deviceName: 'Stargazing over', message: `${cameraRestore.map((id) => ha.name(ha.states.get(id) ?? { entity_id: id, state: '', attributes: {} } as HAState).replace(/ Enabled$/, '')).join(' and ')} camera not back on yet (Eufy bridge not answering), retrying`, timestamp: new Date().toISOString(), link: bridgeStuck() ? eufyBridgeUrl() : undefined })
   }
   if (stargaze?.cameraPending && stargaze.until > now) {
-    out.push({ id: 'cam-stargaze-camera', category: 'cameras', severity: 'warning', deviceName: 'Stargazing on', message: `${stargaze.cameraName ?? 'Front Yard'} camera didn't turn off yet (eufy bridge not answering) · retrying`, timestamp: new Date().toISOString(), link: bridgeStuck() ? eufyBridgeUrl() : undefined })
+    out.push({ id: 'cam-stargaze-camera', category: 'cameras', severity: 'warning', deviceName: 'Stargazing on', message: `${stargaze.cameraName ?? 'Front Yard'} camera didn't turn off yet (Eufy bridge not answering), retrying`, timestamp: new Date().toISOString(), link: bridgeStuck() ? eufyBridgeUrl() : undefined })
   }
   // Clean up expired overnight events
   let dropped = false

@@ -81,7 +81,7 @@ export async function refreshSports(): Promise<boolean> {
   }
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { Accept: 'application/json', 'x-feed-key': key } })
-    if (res.status === 401) throw new Error("The Brief didn't accept the feed key — check brief_feed_key against PANEL_FEED_KEY in The Brief's Netlify settings")
+    if (res.status === 401) throw new Error("The Brief didn't accept the feed key. Check brief_feed_key against PANEL_FEED_KEY in The Brief's Netlify settings")
     if (res.status === 503) throw new Error("The Brief's PANEL_FEED_KEY isn't set in its Netlify settings")
     if (!res.ok) throw new Error(`The Brief's schedule answered ${res.status}`)
     events = parseSportsFeed(await res.json())

@@ -1,43 +1,99 @@
 @import "tailwindcss";
 
 /* ── Design tokens ─────────────────────────────────────────────────────────
-   Every color in the app comes from here. Change a value once and the whole
-   dashboard follows. */
-/* "fit": the tablet layout — page 1 fills the screen with no scrolling.
-   Wide and tall enough screens only; phones and small windows scroll as before. */
+   Every color in the app comes from here: the dark set first, the light set
+   right after it. src/lib/theme.ts puts .light or .dark on <html>.
+   The Home and Calendar pages' own look is in look.css, on the same tokens. */
+/* "fit": the tablet layout, where Home and Calendar fill the screen with no scrolling.
+   Wide and tall enough screens only; phones and small windows scroll. */
 @custom-variant fit (@media (min-width: 1024px) and (min-height: 680px));
 
 @theme static {
-  --font-display: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
+  --font-display: "Space Grotesk", Inter, sans-serif;
+  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Inter", "Helvetica Neue", Arial, sans-serif; /* numbers line up through tabular-nums (.font-mono) */
 
-  --color-bg: #0e1318;
-  --color-surface: #161d24;
-  --color-surface-raised: #1c242c;
-  --color-edge: #29333d;
-  --color-edge-soft: #1f2730;
-  --color-ink: #e8edf2;
-  --color-ink-dim: #8493a1;
-  --color-ink-faint: #56636f;
+  --color-bg: #0e1419;
+  --color-surface: #19222b;        /* cards and pop-ups */
+  --color-surface-raised: #212c36; /* one step up */
+  --color-well: #131b22;           /* one step down: boxes inside a card */
+  --color-lift: #283541;           /* buttons and rows */
+  --color-lift-strong: #34424f;    /* a button being used, tracks */
+  --color-line: #3c4a57;           /* borders you should notice */
+  --color-edge: #2b3742;           /* quiet borders */
+  --color-edge-soft: #222c36;
+  --color-ink: #eef3f7;
+  --color-ink-soft: #d2dbe3;
+  --color-ink-dim: #b0bdc9;
+  --color-ink-faint: #8797a5;
+  --color-on-ink: #0e1419;         /* words on an ink-colored button */
+  --color-veil: #ffffff;           /* tints: bg-veil/10 is a light film on dark, a dark film on light */
+  --color-scrim: rgba(5, 9, 12, .74);
 
-  --color-climate: #5b8fc7;     --color-climate-dim: #20303f;
+  --color-climate: #7fb0e6;     --color-climate-dim: #20303f;
   --color-lights: #9fe3ec;      --color-lights-dim: #1c3438;
-  --color-cameras: #7c8cf0;     --color-cameras-dim: #262d52;
-  --color-vacuum: #8b9baa;      --color-vacuum-dim: #232a30;
-  --color-irrigation: #35c2d6;  --color-irrigation-dim: #143138;
-  --color-vehicles: #a7b4c2;    --color-vehicles-dim: #232b33;
-  --color-sonos: #e0a1c8;       --color-sonos-dim: #3a2433;
-  --color-weather: #f2c14e;     --color-weather-dim: #3a3220;
-  --color-calendar: #6fa8ff;    --color-calendar-dim: #1b2a44;
-  --color-list: #7fd1b9;        --color-list-dim: #183630;
-  --color-charge: #7fd1b9;
+  --color-cameras: #9aa6f7;     --color-cameras-dim: #262d52;
+  --color-vacuum: #a9b9c8;      --color-vacuum-dim: #232a30;
+  --color-irrigation: #3fd0e4;  --color-irrigation-dim: #143138;
+  --color-vehicles: #b5c2cf;    --color-vehicles-dim: #232b33;
+  --color-sonos: #e6abd0;       --color-sonos-dim: #3a2433;
+  --color-weather: #f5c650;     --color-weather-dim: #3a3220;
+  --color-calendar: #7fb2ff;    --color-calendar-dim: #1b2a44;
+  --color-list: #86d9c0;        --color-list-dim: #183630;
+  --color-charge: #54d890;
   --color-fuel: #d6b46a;
-  --color-rain: #6fa8ff;
-  --color-temp-high: #ff6b5e;
-  --color-temp-low: #5aa2ff;
-  --color-critical: #e2584a;    --color-critical-dim: #3d2420;
+  --color-rain: #79b4ff;
+  --color-temp-high: #ff8f80;
+  --color-temp-low: #7fb8ff;
+  --color-good: #54d890;
+  --color-amber: #f7bd45;       --color-amber-dim: #33291a;
+  --color-critical: #ff7a6b;    --color-critical-dim: #3d2420;
+  --color-red: #e5484d;
 }
+
+:root { color-scheme: dark; }
+:root.light {
+  color-scheme: light;
+  --color-bg: #dbe4eb;
+  --color-surface: #f4f8fb;
+  --color-surface-raised: #ffffff;
+  --color-well: #e6edf3;
+  --color-lift: #dde6ed;
+  --color-lift-strong: #c9d6e0;
+  --color-line: #b3c1cd;
+  --color-edge: #cad6df;
+  --color-edge-soft: #dbe4eb;
+  --color-ink: #15212b;
+  --color-ink-soft: #2a3a47;
+  --color-ink-dim: #4a5c6a;
+  --color-ink-faint: #61747f;
+  --color-on-ink: #ffffff;
+  --color-veil: #26425c;
+  --color-scrim: rgba(52, 72, 90, .58);
+
+  --color-climate: #245c99;     --color-climate-dim: #d3e2f1;
+  --color-lights: #0c7f90;      --color-lights-dim: #cfe9ee;
+  --color-cameras: #4a59c9;     --color-cameras-dim: #dadff7;
+  --color-vacuum: #54697b;      --color-vacuum-dim: #dbe4eb;
+  --color-irrigation: #07798c;  --color-irrigation-dim: #cdeaf0;
+  --color-vehicles: #46596a;    --color-vehicles-dim: #dbe4eb;
+  --color-sonos: #a2437f;       --color-sonos-dim: #f3dcea;
+  --color-weather: #a66c00;     --color-weather-dim: #f8ebcb;
+  --color-calendar: #2867c7;    --color-calendar-dim: #d7e4f8;
+  --color-list: #1b7a5e;        --color-list-dim: #d1ebe2;
+  --color-charge: #127a45;
+  --color-fuel: #7d5f14;
+  --color-rain: #155bb5;
+  --color-temp-high: #c43d2d;
+  --color-temp-low: #2168c4;
+  --color-good: #127a45;
+  --color-amber: #946000;       --color-amber-dim: #f8ebcb;
+  --color-critical: #b8341f;    --color-critical-dim: #fadfd9;
+  --color-red: #d3353b;
+}
+
+/* Light ⇄ dark: the whole screen cross-fades (src/lib/theme.ts) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .9s; }
 
 html, body, #root { height: 100%; }
 
@@ -53,10 +109,8 @@ body {
 .font-display { font-family: var(--font-display); }
 .font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-  border-radius: 6px;
+@layer base {
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
 }
 
 /* Horizontal swipe between the two pages — native touch scrolling with snap */
@@ -70,6 +124,7 @@ body {
 }
 .pager::-webkit-scrollbar { display: none; }
 .pager > section {
+  position: relative;
   flex: 0 0 100%;
   scroll-snap-align: start;
   overflow-y: auto;
@@ -81,54 +136,17 @@ input[type="range"] { accent-color: currentColor; }
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
 
-/* Light panel: slides up from the bottom */
+/* Pop-ups: up from the bottom on a phone, a short rise into the middle of the Slate */
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-in { from { transform: translateY(26px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .sheet-up { animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (min-width: 1024px) and (min-height: 680px) { .sheet-up { animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); } }
 .sheet-backdrop { animation: fade-in 0.2s ease-out; }
 
 /* Status bar: chips slide sideways without moving the page swipe, no scrollbar */
 .status-bar { scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .status-bar::-webkit-scrollbar { display: none; }
-
-/* Irrigation rain effect — decorative only, while a zone waters.
-   To remove: delete this block and <RainLayer /> in IrrigationCard (or set RAIN_EFFECT = false). */
-.rain-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
-  opacity: 0; transition: opacity .6s ease; }
-.rain-layer.is-on { opacity: 1; }
-.rain-col { position: absolute; top: 0; height: 100%; width: 2px;
-  animation: rain-fall 1.4s linear infinite; animation-play-state: paused; will-change: transform; }
-.rain-layer.is-on .rain-col { animation-play-state: running; }
-.rain-col::before { content: ''; position: absolute; top: -30px; left: 0; width: 1.5px; height: 22px;
-  border-radius: 1px; transform: rotate(8deg);
-  background: linear-gradient(180deg, rgba(53,194,214,0), rgba(53,194,214,.55)); /* irrigation token */ }
-@keyframes rain-fall { from { transform: translate(0, 0); } to { transform: translate(-60px, calc(100% + 30px)); } }
-@media (prefers-reduced-motion: reduce) { .rain-layer { display: none; } }
-
-/* Tesla card motion — the charge cable's green pulse, the road's lane dashes and
-   the spinning rims (CarScene.tsx). Stops with the device's reduce-motion setting. */
-@keyframes tesla-spin { to { transform: rotate(-360deg); } }
-@keyframes tesla-dash { to { background-position-y: 150px; } }
-.tesla-rim { animation: tesla-spin .8s linear infinite; }
-.tesla-road-dash { background: repeating-linear-gradient(to bottom, #6b7884 0 60px, transparent 60px 150px);
-  animation: tesla-dash 1.56s linear infinite; }
-@keyframes tesla-pulse-0 { from { stroke-dashoffset: -77.5; } to { stroke-dashoffset: 57.5; } }
-@keyframes tesla-pulse-1 { from { stroke-dashoffset: -85; } to { stroke-dashoffset: 50; } }
-@keyframes tesla-pulse-2 { from { stroke-dashoffset: -92.5; } to { stroke-dashoffset: 42.5; } }
-@keyframes tesla-pulse-3 { from { stroke-dashoffset: -100; } to { stroke-dashoffset: 35; } }
-@keyframes tesla-pulse-4 { from { stroke-dashoffset: -107; } to { stroke-dashoffset: 28; } }
-.tesla-pulse-0 { animation: tesla-pulse-0 2.4s linear infinite; }
-.tesla-pulse-1 { animation: tesla-pulse-1 2.4s linear infinite; }
-.tesla-pulse-2 { animation: tesla-pulse-2 2.4s linear infinite; }
-.tesla-pulse-3 { animation: tesla-pulse-3 2.4s linear infinite; }
-.tesla-pulse-4 { animation: tesla-pulse-4 2.4s linear infinite; }
-/* Frunk and trunk ring dots slowly breathe */
-@keyframes tesla-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-.tesla-breathe { animation: tesla-breathe 2.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .tesla-breathe,
-  .tesla-rim, .tesla-road-dash, .tesla-pulse-0, .tesla-pulse-1, .tesla-pulse-2, .tesla-pulse-3, .tesla-pulse-4 { animation: none !important; }
-}
 
 /* Calendar: press-and-hold a day — a ring fills around it, then the add panel opens */
 @property --hold { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
@@ -143,10 +161,6 @@ input[type="range"] { accent-color: currentColor; }
 @keyframes undo-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .undo-progress { transform-origin: left; animation: undo-shrink 5s linear forwards; }
 
-/* Card bodies on the fit layout: if a card ever has more than fits, only its middle scrolls */
-.fit-scroll { scrollbar-width: none; }
-.fit-scroll::-webkit-scrollbar { display: none; }
-
 /* Hide a scroller's bar (the minute wheel) */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -158,13 +172,12 @@ input[type="range"] { accent-color: currentColor; }
 .connections-in { animation: connections-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* Bedroom fan pop-up (1.35.0): the fan icon turns while the fan runs */
 @keyframes fan-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { [style*="fan-spin"] { animation: none !important; } }
-.gear-button { -webkit-tap-highlight-color: transparent; }
-.gear-button:focus-visible { outline: none; }
+.spinning { animation: fan-spin 1.5s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .spinning, [style*="fan-spin"] { animation: none !important; } }
 .panel-range { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; }
-.panel-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: #29333d; }
+.panel-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: var(--color-lift-strong); }
 .panel-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 99px; background: var(--color-ink); margin-top: -10px; border: 0; }
-.panel-range::-moz-range-track { height: 6px; border-radius: 99px; background: #29333d; }
+.panel-range::-moz-range-track { height: 6px; border-radius: 99px; background: var(--color-lift-strong); }
 .panel-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 99px; background: var(--color-ink); border: 0; }
 
 /* GE range (1.36.0): the red chip glows softly; cooktop burners breathe; the oven window pulses while preheating */

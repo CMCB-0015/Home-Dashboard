@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus, Zap } from 'lucide-react'
 import { HOME } from '../../config/home'
 import { Sheet, Switch } from '../Sheet'
-import { ACC, DIM, GREEN, IDLE_BG, clock, isCharging, tint, useDebounced, type TeslaAct } from './useTesla'
+import { GREEN, clock, isCharging, tint, useDebounced, type TeslaAct } from './useTesla'
 import type { Tesla } from '../../types'
 
 /** The green line under the battery bar */
 function statusLine(t: Tesla) {
   if (isCharging(t)) {
     const done = clock(t.doneAt)
-    return ['Charging', t.chargerAmps !== null ? `${t.chargerAmps} A` : null, t.chargeRateMph !== null ? `${t.chargeRateMph} mi/hr` : null, done ? `done by ${done}` : null].filter(Boolean).join(' · ')
+    return ['Charging', t.chargerAmps !== null ? `${t.chargerAmps} A` : null, t.chargeRateMph !== null ? `${t.chargeRateMph} mi/hr` : null, done ? `done by ${done}` : null].filter(Boolean).join(', ')
   }
   if (t.charging === 'complete') return 'Charge complete'
-  if (t.charging === 'no_power') return 'Plugged in · the charger isn’t giving power'
+  if (t.charging === 'no_power') return 'Plugged in, the charger isn’t giving power'
   if (t.plugged) return `Stopped at ${t.batteryPct ?? '–'}%`
   return 'Plug in to charge'
 }
@@ -35,7 +35,7 @@ export function ChargingSheet({ t, act, onClose }: { t: Tesla; act: TeslaAct; on
   const pickLimit = (v: number) => { setLimit(v); sendLimit(v) }
   const nudgeAmps = (d: number) => { const v = Math.min(t.chargeAmpsMax, Math.max(1, amps + d)); setAmps(v); sendAmps(v) }
 
-  const subtitle = t.plugged ? (charging ? 'Plugged in · charging' : 'Plugged in · not charging') : 'Not plugged in'
+  const subtitle = t.plugged ? (charging ? 'Plugged in, charging' : 'Plugged in, not charging') : 'Not plugged in'
   const pct = t.batteryPct ?? 0
   const portState = t.plugged ? 'Cable in' : t.portOpen ? 'Open' : t.portOpen === false ? 'Closed' : ''
   const portAction = t.plugged ? 'Release' : t.portOpen ? 'Close' : 'Open'
@@ -43,72 +43,59 @@ export function ChargingSheet({ t, act, onClose }: { t: Tesla; act: TeslaAct; on
   const setSchedule = (enabled: boolean, at = time) => void act('schedule', { enabled, time: at }, { schedule: { enabled, time: at } })
   const sendTime = useDebounced((at: string) => setSchedule(true, at), 900)
 
-  const row = 'flex min-h-12 items-center gap-2.5'
-  const roundBtn = 'flex h-11 w-11 items-center justify-center rounded-full bg-[#252e38] text-ink hover:bg-[#2c3640] disabled:opacity-35'
+  const row = 'flex min-h-14 items-center gap-3 text-[17px]'
+  const round = 'flex h-14 w-14 items-center justify-center rounded-full bg-lift active:bg-lift-strong disabled:opacity-35'
 
   return (
-    <Sheet title="Charging" subtitle={subtitle} onClose={onClose}>
-      <div className="flex flex-col gap-3">
+    <Sheet title="Charging" subtitle={subtitle} onClose={onClose} icon={<Zap size={30} strokeWidth={2.1} aria-hidden />} color={charging ? GREEN : undefined}>
+      <div className="flex flex-col gap-4 rounded-[28px] bg-lift px-6 py-6" style={charging ? { background: `linear-gradient(90deg, ${tint(GREEN, 0.26)}, transparent 80%), var(--color-lift)` } : undefined}>
         <div className="flex items-baseline gap-4">
-          <span className="text-[60px] font-light leading-none sm:text-[72px]">{t.batteryPct ?? '–'}%</span>
-          {t.rangeMi !== null && <span className="text-[17px] text-ink-dim">{t.rangeMi} mi</span>}
-          <span className="ml-auto text-[15px] text-ink-dim">Limit <strong className="font-semibold text-ink">{limit}%</strong></span>
+          <span className="font-display text-[60px] font-semibold leading-none tracking-tight sm:text-[72px]">{t.batteryPct ?? '–'}%</span>
+          {t.rangeMi !== null && <span className="text-[20px] font-semibold">{t.rangeMi} mi</span>}
+          <span className="ml-auto text-[17px] text-ink-dim">Limit <b className="font-semibold text-ink">{limit}%</b></span>
         </div>
-        <div className="relative h-3.5 rounded-full border border-edge bg-surface">
-          <div className="absolute inset-y-0 left-0 rounded-full transition-[width]" style={{ width: `${pct}%`, background: charging ? GREEN : ACC, boxShadow: charging ? `0 0 14px -2px ${tint(GREEN, 0.6)}` : undefined }} />
-          <div className="absolute -bottom-1.5 -top-1.5 -ml-px w-[3px] rounded-sm bg-ink" style={{ left: `${limit}%` }} />
+        <div className="relative h-5 rounded-full bg-lift-strong">
+          <div className="absolute inset-y-0 left-0 rounded-full transition-[width]" style={{ width: `${pct}%`, background: charging ? GREEN : 'var(--color-ink-dim)', boxShadow: charging ? `0 0 18px -2px ${tint(GREEN, 0.7)}` : undefined }} />
+          <div className="absolute -bottom-1.5 -top-1.5 -ml-0.5 w-1 rounded-full bg-ink" style={{ left: `${limit}%` }} />
         </div>
-        <span className="text-[17px]" style={{ color: charging ? GREEN : DIM }}>{statusLine(t)}</span>
+        <span className="text-[20px] font-semibold" style={{ color: charging ? GREEN : 'var(--color-ink-dim)' }}>{statusLine(t)}</span>
       </div>
 
-      <div className="h-px bg-edge" />
-
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="flex flex-col gap-3.5">
-          <label className="flex flex-col gap-3">
-            <span className="flex justify-between text-[15px] font-semibold"><span>Charge limit</span><span>{limit}%</span></span>
-            <input type="range" min={t.chargeLimitMin} max={t.chargeLimitMax} step={1} value={limit}
-              onChange={(e) => pickLimit(Number(e.target.value))} className="w-full" style={{ accentColor: GREEN }} />
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-2">
+            <span className="flex items-baseline justify-between text-[17px] font-semibold"><span>Charge limit</span><span className="text-[20px]">{limit}%</span></span>
+            <input type="range" min={t.chargeLimitMin} max={t.chargeLimitMax} step={1} value={limit} onChange={(e) => pickLimit(Number(e.target.value))} className="panel-range" />
           </label>
-          <div className="flex justify-between text-xs text-ink-dim"><span>{t.chargeLimitMin}%</span><span>{t.chargeLimitMax}%</span></div>
           <div className="grid grid-cols-2 gap-2.5">
-            {HOME.tesla.chargePresets.map((p) => {
-              const on = limit === p
-              return (
-                <button key={p} onClick={() => pickLimit(p)} aria-pressed={on}
-                  className="h-12 rounded-full border text-[15px] font-medium"
-                  style={{ borderColor: on ? GREEN : 'transparent', background: on ? tint(GREEN, 0.16) : IDLE_BG }}>
-                  {p}%{p === HOME.tesla.defaultLimit ? ' · default' : ''}
-                </button>
-              )
-            })}
+            {HOME.tesla.chargePresets.map((p) => (
+              <button key={p} type="button" onClick={() => pickLimit(p)} aria-pressed={limit === p} className={`h-14 rounded-full text-[17px] font-semibold ${limit === p ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong'}`}>{p}%{p === HOME.tesla.defaultLimit ? ' default' : ''}</button>
+            ))}
           </div>
-        </div>
-
-        <div className="flex flex-col gap-2.5">
-          <button onClick={() => void act(charging ? 'charge_stop' : 'charge_start', {}, { charging: charging ? 'stopped' : 'starting' })}
+          <button type="button" onClick={() => void act(charging ? 'charge_stop' : 'charge_start', {}, { charging: charging ? 'stopped' : 'starting' })}
             disabled={!t.plugged || t.charging === 'complete' && !charging && limit <= pct}
-            className="h-12 rounded-full border text-[15px] font-semibold disabled:opacity-40"
-            style={charging ? { borderColor: 'transparent', background: IDLE_BG, color: '#e8edf2' } : { borderColor: GREEN, background: GREEN, color: '#0e1318' }}>
+            className="mt-auto h-15 rounded-full bg-ink text-[17px] font-semibold text-on-ink disabled:opacity-40">
             {charging ? 'Stop charging' : 'Start charging'}
           </button>
+        </div>
+
+        <div className="flex flex-col gap-3">
           <div className={row}>
-            <span className="text-[15px]">Charging amps</span>
-            <button onClick={() => nudgeAmps(-1)} disabled={amps <= 1} aria-label="Fewer amps" className={`${roundBtn} ml-auto`}><Minus size={18} /></button>
-            <span className="w-12 text-center text-[15px] font-semibold">{amps} A</span>
-            <button onClick={() => nudgeAmps(1)} disabled={amps >= t.chargeAmpsMax} aria-label="More amps" className={roundBtn}><Plus size={18} /></button>
+            <span className="font-semibold">Charging amps</span>
+            <button type="button" onClick={() => nudgeAmps(-1)} disabled={amps <= 1} aria-label="Fewer amps" className={`${round} ml-auto`}><Minus size={24} strokeWidth={2.4} aria-hidden /></button>
+            <span className="w-14 text-center text-[20px] font-semibold">{amps} A</span>
+            <button type="button" onClick={() => nudgeAmps(1)} disabled={amps >= t.chargeAmpsMax} aria-label="More amps" className={round}><Plus size={24} strokeWidth={2.4} aria-hidden /></button>
           </div>
           <div className={row}>
-            <span className="text-[15px]">Charge port</span>
-            <span className="text-[13px] text-ink-dim">{portState}</span>
-            <button onClick={tapPort} disabled={t.portOpen === null && !t.plugged} className="ml-auto h-11 rounded-full bg-[#252e38] px-[18px] text-sm font-medium hover:bg-[#2c3640] disabled:opacity-35">{portAction}</button>
+            <span className="font-semibold">Charge port</span><span className="text-ink-dim">{portState}</span>
+            <button type="button" onClick={tapPort} disabled={t.portOpen === null && !t.plugged} className="ml-auto h-14 rounded-full bg-lift px-6 font-semibold active:bg-lift-strong disabled:opacity-35">{portAction}</button>
           </div>
           {t.schedule && (
             <div className={row}>
-              <span className="text-[15px]">Scheduled</span>
+              <span className="font-semibold">Scheduled</span>
               <input type="time" value={time} aria-label="Scheduled start time"
                 onChange={(e) => { setTime(e.target.value); if (t.schedule?.enabled && e.target.value) sendTime(e.target.value) }}
-                className="ml-auto h-10 rounded-[10px] border border-edge bg-surface px-2 text-sm text-ink [color-scheme:dark]" />
+                className="ml-auto h-14 rounded-full border-0 bg-lift px-5 font-semibold text-ink" />
               <Switch on={t.schedule.enabled} onChange={(v) => setSchedule(v)} label="Scheduled charging" />
             </div>
           )}

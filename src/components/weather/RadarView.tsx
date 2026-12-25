@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Maximize2, Minimize2, Minus, Pause, Play, Plus, X } from 'lucide-react'
-import { DARK, loadMaps, mapsAuthFailed } from '../../lib/googleMaps'
+import { createPortal } from 'react-dom'
+import { LoaderCircle, Minus, Pause, Play, Plus, X } from 'lucide-react'
+import { loadMaps, mapLook, mapsAuthFailed } from '../../lib/googleMaps'
+import { useDark } from '../../lib/theme'
 
 // Rain radar: the last hour from the National Weather Service, in 5-minute
-// frames, looping over a dark Google map centered on the house.
+// frames, looping over a Google map centered on the house. Small and hands-off in the
+// weather window; tapping it opens it over the whole screen with a timeline and zoom.
 //
 // Radar pictures: Iowa State University's free tile service (Iowa Environmental
-// Mesonet), NEXRAD base reflectivity — "nexrad-n0q-900913" is the latest scan,
+// Mesonet), NEXRAD base reflectivity: "nexrad-n0q-900913" is the latest scan,
 // "-m05m" … "-m55m" the ones 5 to 55 minutes older. Fetched only while this is open.
 // Map: the Google Maps JavaScript API, with the key from Panel's Configuration tab.
 
@@ -23,66 +26,44 @@ const HOLD_LAST = 4
 const OP = 0.75
 /** Start playing anyway if some frames are slow to load */
 const LOAD_TIMEOUT_MS = 10_000
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const ease = (t: number) => t * t * (3 - 2 * t)
 
-const frameTime = (i: number, base: number) => {
-  if (i === FRAMES - 1) return 'Now'
-  return new Date(base - (FRAMES - 1 - i) * 5 * 60_000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-}
+const frameTime = (i: number, base: number) =>
+  i === FRAMES - 1 ? 'Now' : new Date(base - (FRAMES - 1 - i) * 5 * 60_000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
-function NoKey() {
-  const step = 'grid grid-cols-[24px_minmax(0,1fr)] gap-2.5'
-  const num = 'flex h-6 w-6 items-center justify-center rounded-full bg-weather-dim text-xs font-semibold text-weather'
-  return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto rounded-xl border border-edge bg-surface p-4 text-sm leading-relaxed">
-      <p className="font-semibold">Radar needs a Google Maps key (one time, free for home use)</p>
-      <div className={step}><span className={num}>1</span><span>Google Cloud Console → the <b>Home Assistant Dashboard</b> project → APIs &amp; Services → Library → turn on <b>Maps JavaScript API</b>. (Google asks for a billing account on the project; the free monthly allowance covers a home dashboard.)</span></div>
-      <div className={step}><span className={num}>2</span><span>Credentials → Create credentials → <b>API key</b>. Restrict it to the Maps JavaScript API, and to the website <span className="font-mono text-xs">http://192.168.86.207:8099/*</span>.</span></div>
-      <div className={step}><span className={num}>3</span><span>Home Assistant → Settings → Apps → Panel → Configuration: paste it into <b>google_maps_key</b>, Save, restart Panel.</span></div>
-    </div>
-  )
-}
+/* eslint-disable @typescript-eslint/no-explicit-any */
+interface Where { lat: number; lon: number; mapsKey: string | null }
 
-/**
- * Opens over the weather card and starts playing at once. Tap the timeline to
- * stop on a frame; pinch or +/− to zoom; the corner button goes full screen.
- */
-export function RadarView({ lat, lon, mapsKey, place, onClose }: { lat: number; lon: number; mapsKey: string | null; place: string; onClose: () => void }) {
+function useRadar({ lat, lon, mapsKey }: Where, touch: boolean, paused: boolean) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<any>(null)
   const layers = useRef<any[]>([])
-  const [full, setFull] = useState(false)
+  const dark = useDark()
   const [frame, setFrame] = useState(FRAMES - 1)
-  const [playing, setPlaying] = useState(true)
+  const [playing, setPlaying] = useState(() => !reduceMotion())
   const [error, setError] = useState<string | null>(null)
   const [base] = useState(() => Math.floor(Date.now() / 300_000) * 300_000)
   const hold = useRef(0)
-  // Which frames have all their tiles loaded for the current view; the loop waits for all 12
+  // Which frames have all their tiles for what's on screen; the loop waits for all 12
   const [loaded, setLoaded] = useState<Set<number>>(() => new Set())
   const [timedOut, setTimedOut] = useState(false)
   const [view, setView] = useState(0)
   const ready = loaded.size >= FRAMES || timedOut
   const shown = useRef(FRAMES - 1)
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (full) setFull(false); else onClose() } }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [full, onClose])
-
-  // Load the map and the 12 radar frames (all loaded up front, shown one at a time)
+  // The map and the 12 radar frames (all loaded up front, shown one at a time)
   useEffect(() => {
     if (!mapsKey) return
     let gone = false
-    const onAuth = () => setError('Google didn’t accept the Maps key — check google_maps_key and that the Maps JavaScript API is on for it')
+    const onAuth = () => setError('Google didn’t accept the Maps key. Check google_maps_key, and that the Maps JavaScript API is on for it')
     window.addEventListener('panel-maps-auth', onAuth)
     if (mapsAuthFailed()) onAuth()
     loadMaps(mapsKey).then((gm) => {
       if (gone || !box.current) return
       const m = new gm.Map(box.current, {
-        center: { lat, lng: lon }, zoom: 8, minZoom: 4, maxZoom: 12, styles: DARK, backgroundColor: '#0d1620',
-        disableDefaultUI: true, gestureHandling: 'greedy', clickableIcons: false, keyboardShortcuts: false,
+        center: { lat, lng: lon }, zoom: 8, minZoom: 4, maxZoom: 12, ...mapLook(document.documentElement.classList.contains('dark')),
+        disableDefaultUI: true, gestureHandling: touch ? 'greedy' : 'none', clickableIcons: false, keyboardShortcuts: false,
       })
       map.current = m
       const bust = String(base)
@@ -100,14 +81,18 @@ export function RadarView({ lat, lon, mapsKey, place, onClose }: { lat: number; 
         return t
       })
       // Zooming or moving needs new tiles: wait for them again before playing on
-      m.addListener?.('zoom_changed', () => { setLoaded(new Set()); setView((v) => v + 1) })
-      m.addListener?.('dragend', () => { setLoaded(new Set()); setView((v) => v + 1) })
+      const moved = () => { setLoaded(new Set()); setView((v) => v + 1) }
+      m.addListener?.('zoom_changed', moved)
+      m.addListener?.('dragend', moved)
       // The house
-      new gm.Marker({ position: { lat, lng: lon }, map: m, clickable: false, icon: { path: gm.SymbolPath.CIRCLE, scale: 11, strokeColor: '#f2c14e', strokeWeight: 2.5, fillOpacity: 0 } })
-      new gm.Marker({ position: { lat, lng: lon }, map: m, clickable: false, icon: { path: gm.SymbolPath.CIRCLE, scale: 4.5, fillColor: '#f2c14e', fillOpacity: 1, strokeWeight: 0 } })
+      const dot = (o: object) => new gm.Marker({ position: { lat, lng: lon }, map: m, clickable: false, icon: { path: gm.SymbolPath.CIRCLE, ...o } })
+      dot({ scale: 11, strokeColor: '#f7bd45', strokeWeight: 2.5, fillOpacity: 0 })
+      dot({ scale: 5, fillColor: '#ffffff', fillOpacity: 1, strokeColor: '#15212b', strokeWeight: 2 })
     }).catch((e) => { if (!gone) setError(e instanceof Error ? e.message : 'Couldn’t load Google Maps') })
     return () => { gone = true; window.removeEventListener('panel-maps-auth', onAuth); layers.current = []; map.current = null }
-  }, [mapsKey, lat, lon, base])
+  }, [mapsKey, lat, lon, base, touch])
+
+  useEffect(() => { map.current?.setOptions(mapLook(dark)) }, [dark])
 
   // Never wait forever: if some frames are slow, play what's there after 10 s
   useEffect(() => {
@@ -141,8 +126,9 @@ export function RadarView({ lat, lon, mapsKey, place, onClose }: { lat: number; 
 
   // Play once every frame has loaded: step through the hour, rest on the latest frame, loop
   useEffect(() => {
-    if (!playing || !ready) return
+    if (!playing || !ready || paused) return
     const t = setInterval(() => {
+      if (document.hidden) return
       setFrame((f) => {
         if (f === FRAMES - 1 && hold.current < HOLD_LAST) { hold.current++; return f }
         hold.current = 0
@@ -150,92 +136,87 @@ export function RadarView({ lat, lon, mapsKey, place, onClose }: { lat: number; 
       })
     }, STEP_MS)
     return () => clearInterval(t)
-  }, [playing, ready])
+  }, [playing, ready, paused])
 
   const zoom = useCallback((d: number) => { const m = map.current; if (m) m.setZoom(m.getZoom() + d) }, [])
-  const pick = (i: number) => { setPlaying(false); setFrame(i) }
+  return { box, frame, setFrame, playing, setPlaying, error, base, ready, loaded: loaded.size, zoom }
+}
 
-  const playBtn = (
-    <button onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Pause' : 'Play'}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-bg hover:opacity-90">
-      {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
-    </button>
-  )
-  const timeline = (
-    <div className="relative h-11 min-w-0 flex-1">
-      <span className="absolute left-0 top-0 font-mono text-[11px] text-ink-dim">{frameTime(0, base)}</span>
-      <span className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-mono text-[11px] font-medium text-ink" style={{ left: `${((frame + 0.5) / FRAMES) * 100}%` }}>{frameTime(frame, base)}</span>
-      <span className="absolute right-0 top-0 font-mono text-[11px] text-ink-dim">{frame === FRAMES - 1 ? '' : 'Now'}</span>
-      <div className="absolute inset-x-0 top-[18px] grid grid-cols-12 gap-[3px]" role="group" aria-label="Radar time">
-        {Array.from({ length: FRAMES }, (_, i) => (
-          <button key={i} onClick={() => pick(i)} aria-label={`Show ${frameTime(i, base)}`} aria-pressed={i === frame} className="flex h-[26px] items-center">
-            <span className="block h-1.5 w-full rounded-full" style={{ background: i < frame ? 'var(--color-weather)' : i === frame ? 'var(--color-ink)' : '#33404c' }} />
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-  const legend = (
-    <span className="flex shrink-0 items-center gap-2 text-[11px] text-ink-dim">Light<span className="h-1.5 w-[110px] rounded-full" style={{ background: 'linear-gradient(90deg,#3fbf5a,#f2d14e,#f08a3c,#e8483f)' }} />Heavy</span>
-  )
-  const zoomBtns = (
-    <div className="absolute right-3 top-3 z-[1] flex flex-col overflow-hidden rounded-xl border border-[#33404c]">
-      <button onClick={() => zoom(1)} aria-label="Zoom in" className="flex h-11 w-11 items-center justify-center bg-[rgba(22,29,36,.92)] text-ink hover:bg-surface-raised"><Plus size={18} /></button>
-      <button onClick={() => zoom(-1)} aria-label="Zoom out" className="flex h-11 w-11 items-center justify-center border-t border-[#33404c] bg-[rgba(22,29,36,.92)] text-ink hover:bg-surface-raised"><Minus size={18} /></button>
-    </div>
-  )
-  const mapArea = (
-    <div className={`relative min-h-0 flex-1 overflow-hidden bg-[#0d1620] ${full ? '' : 'rounded-xl'}`}>
-      {mapsKey ? <div ref={box} className="absolute inset-0" /> : <div className="absolute inset-0"><NoKey /></div>}
-      {mapsKey && !error && zoomBtns}
-      {mapsKey && !error && !ready && (
-        <div role="status" className="pointer-events-none absolute left-1/2 top-3 z-[1] flex h-9 -translate-x-1/2 items-center gap-2 rounded-full border border-[#33404c] bg-[rgba(22,29,36,.92)] px-3.5 text-xs font-medium text-ink">
-          <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-weather border-t-transparent" />
-          Loading radar · {loaded.size} of {FRAMES}
-        </div>
-      )}
-      {error && <div className="absolute inset-x-3 top-3 z-[1] rounded-xl border border-[#f0b24a] bg-[#2a2418] px-3.5 py-2.5 text-sm">{error}</div>}
-    </div>
-  )
-
-  // The map stays in the same place in the page when going full screen, so it isn't rebuilt
+/** In the weather window: plays by itself, no touches (tapping it opens the full one) */
+export function RadarMini(p: Where & { paused: boolean; onOpen: () => void }) {
+  const r = useRadar(p, false, p.paused)
+  if (!p.mapsKey || r.error) {
+    return <button type="button" className="mapnote" onClick={p.onOpen}><b>{p.mapsKey ? 'The radar isn’t loading' : 'Radar needs a Google Maps key'}</b><span className="dim">{r.error ?? 'Tap for the steps'}</span></button>
+  }
   return (
-    <div role="dialog" aria-label="Weather radar"
-      className={full ? 'fixed inset-0 z-50 flex flex-col bg-bg' : 'sheet-up absolute inset-0 z-[3] flex flex-col overflow-hidden rounded-2xl bg-surface-raised'}>
-      {!full && (
-        <div className="flex items-center gap-2 py-1.5 pl-1.5 pr-2">
-          <button onClick={onClose} aria-label="Close radar" className="flex h-11 w-11 items-center justify-center rounded-full text-[#c5ced6] hover:bg-white/5"><X size={20} /></button>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-base font-semibold">Radar</p>
-            <p className="text-xs text-ink-dim">Past hour · National Weather Service</p>
-          </div>
-          <button onClick={() => setFull(true)} aria-label="Full screen" disabled={!mapsKey} className="flex h-11 w-11 items-center justify-center rounded-full text-[#c5ced6] hover:bg-white/5"><Maximize2 size={19} /></button>
-        </div>
-      )}
-      <div className={full ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-1 flex-col px-2.5'}>{mapArea}</div>
-      {full ? (
-        <>
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex p-4">
-            <div className="pointer-events-auto flex h-11 items-center gap-1 rounded-full border border-[#33404c] bg-[rgba(22,29,36,.92)] pl-4 pr-1 text-sm font-semibold">
-              Radar · {place}
-              <button onClick={() => setFull(false)} aria-label="Exit full screen" className="flex h-9 w-9 items-center justify-center rounded-full text-ink-dim hover:text-ink"><Minimize2 size={17} /></button>
-              <button onClick={onClose} aria-label="Close radar" className="flex h-9 w-9 items-center justify-center rounded-full text-ink-dim hover:text-ink"><X size={18} /></button>
-            </div>
-          </div>
-          <div className="absolute inset-x-4 bottom-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#33404c] bg-[rgba(22,29,36,.92)] py-2.5 pl-2.5 pr-4 md:inset-x-6">
-            {playBtn}{timeline}{legend}
-          </div>
-        </>
-      ) : (
-        <>
-          {mapsKey ? (
-            <>
-              <div className="flex items-center gap-3 px-4 pb-1 pt-3">{playBtn}{timeline}</div>
-              <div className="flex items-center justify-between gap-3 px-4 pb-3">{legend}<span className="truncate text-[11px] text-ink-dim">Loops the last hour · 5-min frames</span></div>
-            </>
-          ) : <div className="h-3" />}
-        </>
-      )}
+    <>
+      <div ref={r.box} className="minimap" aria-hidden="true" />
+      <span className="maptime">{r.ready ? frameTime(r.frame, r.base) : 'Loading…'}</span>
+      <button type="button" className="wxall" aria-label="Open the full radar" onClick={p.onOpen} />
+    </>
+  )
+}
+
+const step = 'grid grid-cols-[32px_minmax(0,1fr)] gap-3', num = 'flex h-8 w-8 items-center justify-center rounded-full bg-weather-dim text-[17px] font-semibold text-weather'
+function NoKey() {
+  return (
+    <div className="mx-auto flex h-full max-w-[720px] flex-col justify-center gap-4 overflow-y-auto p-6 text-[17px] leading-relaxed">
+      <p className="font-display text-[24px] font-semibold">Radar needs a Google Maps key (one time, free for home use)</p>
+      <div className={step}><span className={num}>1</span><span>Google Cloud Console → the <b>Home Assistant Dashboard</b> project → APIs &amp; Services → Library → turn on <b>Maps JavaScript API</b>. (Google asks for a billing account on the project; the free monthly allowance covers a home dashboard.)</span></div>
+      <div className={step}><span className={num}>2</span><span>Credentials → Create credentials → <b>API key</b>. Restrict it to the Maps JavaScript API, and to the website {window.location.origin}/*.</span></div>
+      <div className={step}><span className={num}>3</span><span>Home Assistant → Settings → Apps → Panel → Configuration: paste it into <b>google_maps_key</b>, Save, restart Panel.</span></div>
     </div>
+  )
+}
+
+/** Over the whole screen: pinch or +/− to zoom, tap the timeline to stop on a frame */
+export function RadarFull({ place, onClose, ...where }: Where & { place: string; onClose: () => void }) {
+  const r = useRadar(where, true, false)
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [onClose])
+  const pick = (i: number) => { r.setPlaying(false); r.setFrame(i) }
+  const glass = 'bg-surface/92 text-ink shadow-[0_8px_30px_rgba(0,0,0,.25)]'
+  return createPortal(
+    <div data-sheet role="dialog" aria-modal aria-label="Rain radar" className="sheet-backdrop fixed inset-0 z-50 bg-bg text-ink" onClick={(e) => e.stopPropagation()}>
+      {where.mapsKey ? <div ref={r.box} className="absolute inset-0" /> : <NoKey />}
+      <div className={`absolute left-5 top-5 flex h-14 items-center gap-3 rounded-full px-6 text-[20px] font-semibold ${glass}`}>Radar<span className="text-[17px] font-medium text-ink-dim">{place}, past hour</span></div>
+      <button onClick={onClose} aria-label="Close radar" className={`absolute right-5 top-5 flex h-14 w-14 items-center justify-center rounded-full ${glass}`}><X size={26} strokeWidth={2.3} aria-hidden /></button>
+      {where.mapsKey && !r.error && (
+        <>
+          <div className={`absolute right-5 top-24 flex flex-col overflow-hidden rounded-full ${glass}`}>
+            <button onClick={() => r.zoom(1)} aria-label="Zoom in" className="flex h-14 w-14 items-center justify-center active:bg-lift"><Plus size={24} strokeWidth={2.3} aria-hidden /></button>
+            <button onClick={() => r.zoom(-1)} aria-label="Zoom out" className="flex h-14 w-14 items-center justify-center active:bg-lift"><Minus size={24} strokeWidth={2.3} aria-hidden /></button>
+          </div>
+          {!r.ready && (
+            <div role="status" className={`pointer-events-none absolute left-1/2 top-24 flex h-12 -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[17px] font-medium ${glass}`}>
+              <LoaderCircle size={20} className="animate-spin text-weather" aria-hidden />Loading {r.loaded} of {FRAMES}
+            </div>
+          )}
+          <div className={`absolute inset-x-5 bottom-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[30px] py-3.5 pl-3.5 pr-6 ${glass}`}>
+            <button onClick={() => r.setPlaying((x) => !x)} aria-label={r.playing ? 'Pause' : 'Play'} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-ink text-on-ink">
+              {r.playing ? <Pause size={24} fill="currentColor" aria-hidden /> : <Play size={24} fill="currentColor" className="ml-1" aria-hidden />}
+            </button>
+            <div className="relative h-14 min-w-[230px] flex-1 text-[17px]">
+              <span className="absolute left-0 top-0 text-ink-dim" style={{ opacity: r.frame < 2 ? 0 : 1 }}>{frameTime(0, r.base)}</span>
+              <span className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-semibold tabular-nums" style={{ left: `${Math.min(95, Math.max(4, ((r.frame + 0.5) / FRAMES) * 100))}%` }}>{frameTime(r.frame, r.base)}</span>
+              <span className="absolute right-0 top-0 text-ink-dim" style={{ opacity: r.frame > FRAMES - 3 ? 0 : 1 }}>Now</span>
+              <div className="absolute inset-x-0 top-[22px] grid grid-cols-12 gap-1" role="group" aria-label="Radar time">
+                {Array.from({ length: FRAMES }, (_, i) => (
+                  <button key={i} onClick={() => pick(i)} aria-label={`Show ${frameTime(i, r.base)}`} aria-pressed={i === r.frame} className="flex h-[34px] items-center">
+                    <span className="block h-2 w-full rounded-full" style={{ background: i < r.frame ? 'var(--color-weather)' : i === r.frame ? 'var(--color-ink)' : 'var(--color-lift-strong)' }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <span className="flex shrink-0 items-center gap-2.5 text-[17px] text-ink-dim">Light<span className="h-2 w-[130px] rounded-full" style={{ background: 'linear-gradient(90deg,#3fbf5a,#f2d14e,#f08a3c,#e8483f)' }} />Heavy</span>
+          </div>
+        </>
+      )}
+      {r.error && <div className="absolute inset-x-5 top-24 rounded-[22px] bg-amber-dim px-5 py-4 text-[17px]">{r.error}</div>}
+    </div>,
+    document.body,
   )
 }

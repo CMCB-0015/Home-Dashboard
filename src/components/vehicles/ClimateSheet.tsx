@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Fan, Minus, Plus, Power } from 'lucide-react'
 import { Sheet } from '../Sheet'
-import { BLUE, DIM, IDLE_BG, OFF_BAR, RED, tint, useDebounced, type TeslaAct } from './useTesla'
+import { BLUE, RED, tint, useDebounced, type TeslaAct } from './useTesla'
 import type { Tesla } from '../../types'
 
 const svg = (children: ReactNode, size = 28) => (
@@ -13,12 +14,6 @@ const ICONS = {
   seat: svg(<><path d="M6 5v9a2 2 0 0 0 2 2h8l1 4" /><path d="M8 16l-1 4" /><path d="M6 11h7" /><path d="M14 3c.6.6.6 1.4 0 2" /><path d="M16.5 3c.6.6.6 1.4 0 2" /><path d="M19 3c.6.6.6 1.4 0 2" /></>),
   rear: svg(<><path d="M18 9v6a2 2 0 0 1-2 2H8l-1 4" /><path d="M16 17l1 4" /><path d="M18 13h-7" /><path d="M6 4c.6.6.6 1.4 0 2" /><path d="M8.5 4c.6.6.6 1.4 0 2" /><path d="M11 4c.6.6.6 1.4 0 2" /></>),
 }
-const Chevron = ({ dir }: { dir: 'l' | 'r' }) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={dir === 'l' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
-  </svg>
-)
-
 const levelName = (v: number) => (v === 0 ? 'off' : `${['low', 'medium', 'high'][Math.abs(v) - 1]} ${v > 0 ? 'heat' : 'cooling'}`)
 
 /** How far the cabin must be from the set point before it alone decides heat or cool (°F) */
@@ -93,7 +88,7 @@ export function ClimateSheet({ t, act, onClose }: { t: Tesla; act: TeslaAct; onC
     const nextWord = next === 0 ? 'turns it off' : next < 0 ? 'cools' : 'heats'
     return {
       key, label, icon, active: v !== 0, color: v < 0 ? BLUE : RED, bars: v, available: true, hint: hintColor,
-      aria: `${label}: ${levelName(v)} · next tap ${nextWord}`,
+      aria: `${label}: ${levelName(v)}, next tap ${nextWord}`,
       tap: () => void act('seat', { seat: key, level: next }, { [key]: next }),
     }
   }
@@ -107,43 +102,34 @@ export function ClimateSheet({ t, act, onClose }: { t: Tesla; act: TeslaAct; onC
   ]
 
   return (
-    <Sheet title="Climate" onClose={onClose} subtitle={<>
-      Interior <strong className="font-semibold text-ink">{t.insideF ?? '–'}°</strong>  ·  Exterior <strong className="font-semibold text-ink">{t.outsideF ?? '–'}°</strong>
-    </>}>
-      <div className="flex flex-col items-center gap-2.5">
-        <div className="flex items-center gap-3 sm:gap-10">
-          <button onClick={() => nudge(-1)} disabled={target <= t.minF} aria-label="Lower target temperature" className="flex h-[52px] w-[52px] items-center justify-center rounded-full text-[#a7b4c2] hover:bg-white/5 disabled:opacity-30"><Chevron dir="l" /></button>
-          <span className="min-w-[120px] text-center text-[64px] font-light leading-none sm:min-w-[150px] sm:text-[84px]" style={{ color: on ? '#e8edf2' : DIM }}>{target}°</span>
-          <button onClick={() => nudge(1)} disabled={target >= t.maxF} aria-label="Raise target temperature" className="flex h-[52px] w-[52px] items-center justify-center rounded-full text-[#a7b4c2] hover:bg-white/5 disabled:opacity-30"><Chevron dir="r" /></button>
-          <button onClick={() => void act(on ? 'climate_off' : 'climate_on', {}, { climateOn: !on })} aria-label={on ? 'Turn climate off' : 'Turn climate on'} aria-pressed={on}
-            className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[6px] sm:h-[84px] sm:w-[84px]"
-            style={{ borderColor: on ? tint(BLUE, 0.25) : IDLE_BG, background: on ? BLUE : '#2c3640', color: on ? '#fff' : '#c9d2db' }}>
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M12 3v8" /><path d="M6.3 6.6a8 8 0 1 0 11.4 0" /></svg>
-          </button>
+    <Sheet title="Climate" onClose={onClose} icon={<Fan size={30} strokeWidth={2.1} aria-hidden className={on ? 'spinning' : ''} />} color={on ? (heating ? RED : BLUE) : undefined}
+      subtitle={<>Inside <b className="font-semibold text-ink">{t.insideF ?? '–'}°</b>, outside <b className="font-semibold text-ink">{t.outsideF ?? '–'}°</b></>}>
+      <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 rounded-[28px] px-6 py-6"
+        style={{ background: on ? `radial-gradient(90% 120% at 50% ${heating ? 110 : -10}%, ${tint(heating ? RED : BLUE, 0.3)}, transparent 75%), var(--color-lift)` : 'var(--color-lift)' }}>
+        <div className="flex items-center gap-5">
+          <button type="button" onClick={() => nudge(-1)} disabled={target <= t.minF} aria-label="Lower target temperature" className="flex h-16 w-16 items-center justify-center rounded-full bg-lift-strong active:opacity-80 disabled:opacity-30"><Minus size={28} strokeWidth={2.4} aria-hidden /></button>
+          <span className="flex min-w-[170px] flex-col items-center">
+            <span className={`font-display text-[76px] font-semibold leading-none tracking-tight ${on ? '' : 'text-ink-dim'}`}>{target}°</span>
+            <span className="mt-1.5 text-[17px] font-semibold" style={{ color: on ? (heating ? RED : BLUE) : 'var(--color-ink-dim)' }}>{status}</span>
+          </span>
+          <button type="button" onClick={() => nudge(1)} disabled={target >= t.maxF} aria-label="Raise target temperature" className="flex h-16 w-16 items-center justify-center rounded-full bg-lift-strong active:opacity-80 disabled:opacity-30"><Plus size={28} strokeWidth={2.4} aria-hidden /></button>
         </div>
-        <span className="text-[17px]" style={{ color: on ? (heating ? RED : BLUE) : DIM }}>{status}</span>
+        <button type="button" onClick={() => void act(on ? 'climate_off' : 'climate_on', {}, { climateOn: !on })} aria-label={on ? 'Turn climate off' : 'Turn climate on'} aria-pressed={on}
+          className={`flex h-16 items-center gap-3 rounded-full px-7 text-[17px] font-semibold ${on ? 'bg-ink text-on-ink' : 'bg-lift-strong active:opacity-80'}`}><Power size={24} strokeWidth={2.4} aria-hidden />{on ? 'Turn off' : 'Turn on'}</button>
       </div>
 
-      <div className="h-px bg-edge" />
-
-      <div className="grid grid-cols-3 gap-y-5 gap-x-2 sm:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
         {controls.map((c) => (
-          <button key={c.key} onClick={c.tap} disabled={!c.available} aria-label={c.aria}
-            className="flex flex-col items-center gap-2.5 py-1 disabled:opacity-35">
-            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full transition-colors"
-              style={{
-                background: c.active ? tint(c.color, 0.22) : IDLE_BG,
-                color: c.active ? c.color : c.hint ? tint(c.hint, 0.55) : '#c9d2db',
-                // Off, but shows which way the next tap goes: a thin faint ring, no fill, bars stay grey
-                boxShadow: !c.active && c.hint ? `inset 0 0 0 1.5px ${tint(c.hint, 0.4)}` : undefined,
-              }}>
+          <button key={c.key} type="button" onClick={c.tap} disabled={!c.available} aria-label={c.aria} className="flex flex-col items-center gap-3 rounded-[24px] bg-lift px-1 pb-4 pt-4 active:bg-lift-strong disabled:opacity-35"
+            style={{ background: c.active ? tint(c.color, 0.2) : undefined }}>
+            {/* Off, but a faint ring shows which way the next tap goes */}
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-lift-strong"
+              style={{ background: c.active ? c.color : undefined, color: c.active ? 'var(--color-on-ink)' : undefined, boxShadow: !c.active && c.hint ? `inset 0 0 0 2.5px ${tint(c.hint, 0.65)}` : undefined }}>
               {c.icon}
             </span>
-            <span className="text-center text-[15px] leading-tight text-[#c9d2db]">{c.label}</span>
-            <span className="flex h-1 gap-1">
-              {c.bars !== null && [1, 2, 3].map((i) => (
-                <span key={i} className="h-1 w-3.5 rounded-sm" style={{ background: Math.abs(c.bars!) >= i ? c.color : OFF_BAR }} />
-              ))}
+            <span className="flex min-h-[42px] items-center text-center text-[17px] font-semibold leading-tight">{c.label}</span>
+            <span className="flex h-1.5 gap-1.5">
+              {c.bars !== null && [1, 2, 3].map((i) => <span key={i} className="h-1.5 w-5 rounded-full" style={{ background: Math.abs(c.bars!) >= i ? c.color : 'var(--color-lift-strong)' }} />)}
             </span>
           </button>
         ))}

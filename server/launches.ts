@@ -91,7 +91,7 @@ async function refresh(): Promise<boolean> {
   else {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { Accept: 'application/json', 'x-feed-key': key } })
-      if (res.status === 401) throw new Error("Twilight didn't accept the feed key — check twilight_feed_key against PANEL_FEED_KEY in Twilight's Netlify settings")
+      if (res.status === 401) throw new Error("Twilight didn't accept the feed key. Check twilight_feed_key against PANEL_FEED_KEY in Twilight's Netlify settings")
       if (res.status === 503) throw new Error("Twilight's PANEL_FEED_KEY isn't set in its Netlify settings")
       if (!res.ok) throw new Error(`Twilight's launch feed answered ${res.status}`)
       launches = parseLaunchFeed(await res.json())

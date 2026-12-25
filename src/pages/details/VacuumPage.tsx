@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type React from 'react'
 import { useHome } from '../../lib/useHome'
 import { HOME } from '../../config/home'
-import { VAC_GREY, doneBy, estimateRun, roomCenter, whatText, type Estimate } from '../../lib/vacuum'
+import { doneBy, estimateRun, roomCenter, whatText, type Estimate } from '../../lib/vacuum'
 import { DetailLayout } from '../../components/DetailLayout'
 import { Switch } from '../../components/Sheet'
 import { FloorPlan, tint } from '../../components/vacuum/FloorPlan'
@@ -52,8 +52,8 @@ export function VacuumPage() {
   if (!data) return null
   if (!v) {
     return (
-      <DetailLayout title="Vacuum" subtitle="The Roborock isn’t in Home Assistant yet" color="var(--color-vacuum)">
-        <p className="text-sm text-ink-dim">Add the Roborock integration in Home Assistant, then this page fills in on its own.</p>
+      <DetailLayout title="Vacuum" subtitle="The Roborock isn’t in Home Assistant yet">
+        <p className="text-[17px] text-ink-dim">Add the Roborock integration in Home Assistant, then this page fills in on its own.</p>
       </DetailLayout>
     )
   }
@@ -126,7 +126,7 @@ function MapPage({ v }: { v: VacuumState }) {
     if (d.running) { void (v.state === 'paused' ? a.resume() : a.pause()); return }
     setSheet(null)
     const ok = await a.act({ ...pickedCmd(), passes: zones.length ? zonePasses : passes, areas: zones }, undefined, 'map')
-    if (ok) setMsg(`Started · ${what} · ${where}`)
+    if (ok) setMsg(`Started, ${what}, ${where}`)
   }
 
   // ── Drawing areas: drag on the map ──
@@ -155,14 +155,14 @@ function MapPage({ v }: { v: VacuumState }) {
     return sel.includes(r.id) ? 1 : 0.3
   }
   const hint = calTap ? 'Tap the spot on the map where the robot is now'
-    : !areasMode ? 'Tap rooms to pick them · none picked = whole home'
+    : !areasMode ? 'Tap rooms to pick them. None picked cleans the whole home'
     : v.areas ? 'Drag on the map to draw an area' : 'Line up the map below to turn on drawn areas'
 
   const tools: { id: Tool; label: string; value: string; on: boolean }[] = [
-    { id: 'vacuum', label: 'Vacuum', value: vacOn ? suction + (passes === 2 ? ' · 2×' : '') : 'Off', on: vacOn },
-    { id: 'mop', label: 'Mop', value: mopOn ? `${water} · ${route}` : 'Off', on: mopOn },
-    { id: 'rooms', label: 'Rooms', value: areasMode ? 'Not used' : sel.length ? `${sel.length} picked` : 'Whole home', on: !areasMode },
-    { id: 'areas', label: 'Areas', value: zones.length ? `${zones.length} drawn` : v.areas ? 'None' : 'Needs setup', on: zones.length > 0 },
+    { id: 'vacuum', label: 'Vacuum', value: vacOn ? suction + (passes === 2 ? ', 2×' : '') : 'Off', on: vacOn },
+    { id: 'mop', label: 'Mop', value: mopOn ? `${water}${route === 'Standard' ? '' : `, ${route}`}` : 'Off', on: mopOn },
+    { id: 'rooms', label: 'Rooms', value: areasMode ? 'Not used' : sel.length ? `${sel.length} picked` : 'All rooms', on: !areasMode },
+    { id: 'areas', label: 'Areas', value: zones.length ? `${zones.length} drawn` : v.areas ? 'None' : 'Set up', on: zones.length > 0 },
   ]
   const toolIndex = sheet ? tools.findIndex((t) => t.id === sheet) : 0
 
@@ -170,8 +170,8 @@ function MapPage({ v }: { v: VacuumState }) {
     <div className={`grid gap-1.5 ${cols}`}>
       {options.map((o) => (
         <button key={o.label} onClick={() => set(o.value)} aria-pressed={o.value === value} disabled={o.disabled}
-          className="h-11 rounded-xl text-[13px] font-semibold disabled:opacity-30"
-          style={{ background: o.value === value ? '#e8edf2' : '#252e38', color: o.value === value ? '#0e1318' : '#c9d2db' }}>{o.label}</button>
+          className="h-12 rounded-[20px] text-[16px] font-semibold disabled:opacity-30"
+          style={{ background: o.value === value ? 'var(--color-ink)' : 'var(--color-lift)', color: o.value === value ? 'var(--color-on-ink)' : 'var(--color-ink-soft)' }}>{o.label}</button>
       ))}
     </div>
   )
@@ -181,47 +181,44 @@ function MapPage({ v }: { v: VacuumState }) {
     return m === null || m === undefined ? 'not timed' : `~${m} min`
   }
   const has = (list: string[], val: string) => !list.length || list.includes(val)
-  const subtitle = [v.name, d.header, v.batteryPct !== null ? `${v.batteryPct}%` : null, finishText(v)].filter(Boolean).join(' · ')
+  const subtitle = [v.name, d.header, v.batteryPct !== null ? `${v.batteryPct}%` : null, finishText(v)].filter(Boolean).join(', ')
 
   return (
-    <DetailLayout title="Vacuum" subtitle={subtitle} color={d.k ? d.color : 'var(--color-vacuum)'} wide
+    <DetailLayout title="Vacuum" subtitle={subtitle} wide
       action={msg ? (
-        <span role="status" className="flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px]" style={{ background: tint(GREEN, 0.12), borderColor: tint(GREEN, 0.5) }}>
+        <span role="status" className="flex h-12 items-center gap-2.5 rounded-full bg-lift px-5 text-[17px] font-semibold">
           <span className="h-2 w-2 rounded-full" style={{ background: GREEN }} />{msg}
         </span>
       ) : undefined}>
       <div className="flex flex-col gap-5 lg:flex-row">
         {/* Map */}
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-visible rounded-2xl border border-edge bg-surface">
-          <div className="h-[3px] rounded-t-2xl transition-colors" style={{ background: d.k ? d.color : VAC_GREY }} />
+        <div className="card2 relative flex min-w-0 flex-1 flex-col overflow-visible rounded-[32px]">
           {showEst && est && (
-            <div className="px-4 pt-3.5"><EstimateStrip est={est} what={`${what} · ${where === 'whole home' ? 'whole home' : sel.length === 1 ? v.rooms.find((r) => r.id === sel[0])?.name ?? where : where}`} showParts={sel.length > 1} /></div>
+            <div className="px-4 pt-4"><EstimateStrip est={est} what={`${what}, ${where === 'whole home' ? 'whole home' : sel.length === 1 ? v.rooms.find((r) => r.id === sel[0])?.name ?? where : where}`} showParts={sel.length > 1} /></div>
           )}
-          <div className="relative px-4 pb-4 pt-9">
-            <span className="absolute left-4 top-3 text-[12.5px] text-ink-dim">{hint}</span>
-            <div className="mx-auto w-full min-w-[260px]" style={{ maxWidth: `min(100%, calc((100vh - ${showEst ? 420 : 330}px) * ${W} / ${H}))` }}>
+          <div className="relative px-4 pb-4 pt-[68px] sm:pt-12">
+            <span className="absolute left-5 right-5 top-3 text-[17px] leading-snug text-ink-dim sm:left-6 sm:top-4">{hint}</span>
+            <div className="mx-auto w-full min-w-[260px]" style={{ maxWidth: `min(100%, calc((100vh - ${showEst ? 452 : 340}px) * ${W} / ${H}))` }}>
               <div ref={planRef} className="relative">
-                <FloorPlan rooms={v.rooms} robot={robot} big className="w-full rounded-xl bg-[#0b1015]"
+                <FloorPlan rooms={v.rooms} robot={robot} big className="w-full rounded-[20px] bg-well"
                   shade={(r) => shadeOf(r)}
                   room={(r, i, style) => {
                     const picked = !areasMode && sel.includes(r.id)
                     const ok = r.segment !== null
-                    const alpha = shadeOf(r)
                     return (
                       <button key={`${r.id}-${i}`} onClick={() => (calTap ? undefined : toggleRoom(r.id))} aria-pressed={picked} disabled={!ok && !areasMode}
                         aria-label={`${r.name}${picked ? ', picked' : ''}${ok ? '' : ' (no matching Roborock room)'}`} tabIndex={i === r.main ? 0 : -1}
-                        className="flex items-center justify-center border-0 bg-transparent p-0 text-[11px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-sm"
-                        style={{ ...style, color: alpha >= 0.75 ? '#0e1318' : '#e8edf2' }}>
+                        className="flex items-center justify-center border-0 bg-transparent p-0 text-[15px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ink sm:text-[17px]" style={style}>
                         {i === r.main && (
-                          <span className="flex flex-col items-center gap-0.5 px-1 text-center leading-tight">
+                          <span className={`flex flex-col items-center rounded-[10px] px-1.5 py-0.5 text-center text-[13px] leading-tight sm:rounded-[16px] sm:px-3 sm:py-1.5 sm:text-[17px] ${picked ? 'bg-ink text-on-ink' : 'bg-surface/85 text-ink'}`}>
                             <span>{r.name}</span>
                             {!areasMode && !d.running && (picked || sel.length === 0) && roomTime(r.id) && (
-                              <span className="font-mono text-[10.5px] font-semibold opacity-85 sm:text-xs">{roomTime(r.id)}</span>
+                              <span className={`font-medium opacity-85 ${picked ? '' : 'hidden sm:inline'}`}>{roomTime(r.id)}</span>
                             )}
                           </span>
                         )}
                         {picked && i === r.main && (
-                          <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-bg"><Check /></span>
+                          <span className="absolute left-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-ink text-on-ink"><Check /></span>
                         )}
                       </button>
                     )
@@ -229,12 +226,12 @@ function MapPage({ v }: { v: VacuumState }) {
                   {zones.map((z, i) => <ZoneBox key={i} z={z} label={`Area ${i + 1}`} />)}
                   {drag && <ZoneBox z={boxOf(drag)} label="" />}
                   {calTap && (
-                    <button aria-label="Tap where the robot is" className="absolute inset-0 cursor-crosshair rounded-xl bg-white/5 ring-2 ring-inset ring-white/60"
+                    <button aria-label="Tap where the robot is" className="absolute inset-0 cursor-crosshair rounded-[20px] bg-white/5 ring-2 ring-inset ring-white/60"
                       onClick={async (e) => {
                         const r = planRef.current!.getBoundingClientRect()
                         const at = [Math.round(((e.clientX - r.left) / r.width) * W), Math.round(((e.clientY - r.top) / r.height) * H)]
                         setCalTap(false)
-                        if (await lineUp({ action: 'lineup-point', at }, 'point')) setMsg('Map lined up · drawn areas are on')
+                        if (await lineUp({ action: 'lineup-point', at }, 'point')) setMsg('Map lined up, drawn areas are on')
                       }} />
                   )}
                   {drawing && (
@@ -255,16 +252,16 @@ function MapPage({ v }: { v: VacuumState }) {
           <div className="relative flex flex-wrap gap-2.5 px-4 pb-4">
             {sheet && (
               <div role="dialog" aria-label={tools[toolIndex].label}
-                className="absolute bottom-full left-4 right-4 z-10 mb-3 flex flex-col gap-4 rounded-[18px] border border-[#3a4652] bg-surface-raised p-[18px] shadow-[0_18px_40px_rgba(0,0,0,0.55)] sm:left-[var(--pl)] sm:right-auto sm:w-[380px]"
+                className="absolute bottom-full left-4 right-4 z-10 mb-3 flex flex-col gap-4 rounded-[28px] bg-surface-raised p-6 shadow-[0_18px_40px_rgba(0,0,0,0.55)] sm:left-[var(--pl)] sm:right-auto sm:w-[380px]"
                 style={{ ['--pl' as string]: `${16 + toolIndex * 140}px` }}>
                 <div className="flex items-center gap-3">
-                  <h2 className="font-display text-[19px] font-semibold">{tools[toolIndex].label}</h2>
+                  <h2 className="font-display text-[24px] font-semibold">{tools[toolIndex].label}</h2>
                   {sheet === 'vacuum' && <span className="ml-auto"><Switch on={vacOn} onChange={setVacOn} label="Vacuum on" /></span>}
                   {sheet === 'mop' && <span className="ml-auto"><Switch on={mopOn} onChange={setMopOn} label="Mop on" /></span>}
                   {(sheet === 'rooms' || sheet === 'areas') && (
-                    <button onClick={() => (sheet === 'rooms' ? setSel([]) : setZones([]))} className="ml-auto h-[34px] rounded-full border border-[#3a4652] px-3.5 text-[13px] text-[#c9d2db]">Clear</button>
+                    <button onClick={() => (sheet === 'rooms' ? setSel([]) : setZones([]))} className="ml-auto h-12 rounded-full border border-line px-3.5 text-[16px] text-ink-soft">Clear</button>
                   )}
-                  <button onClick={() => setSheet(null)} aria-label="Close" className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#3a4652] bg-[#252e38]"><XIcon /></button>
+                  <button onClick={() => setSheet(null)} aria-label="Close" className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-lift"><XIcon /></button>
                 </div>
 
                 {sheet === 'vacuum' && (<>
@@ -272,7 +269,7 @@ function MapPage({ v }: { v: VacuumState }) {
                     <Field label="Suction">{seg(SUCTION.map(([l, val]) => ({ label: l, value: l, disabled: !has(v.suctionOptions, val) })), suction, setSuction, 'grid-cols-5')}</Field>
                     <Field label="Passes">{seg([{ label: '1×', value: 1 }, { label: '2×', value: 2 }], passes, setPasses, 'grid-cols-2')}</Field>
                   </div>
-                  <span className="text-[12.5px] text-ink-dim">{vacOn ? (mopOn ? 'Vacuums and mops in one pass.' : 'Mop is off, so this is vacuum only.') : 'Vacuum is off, so this is mop only.'}</span>
+                  <span className="text-[16px] text-ink-dim">{vacOn ? (mopOn ? 'Vacuums and mops in one pass.' : 'Mop is off, so this is vacuum only.') : 'Vacuum is off, so this is mop only.'}</span>
                 </>)}
 
                 {sheet === 'mop' && (<>
@@ -280,18 +277,18 @@ function MapPage({ v }: { v: VacuumState }) {
                     <Field label="Water flow">{seg(WATER.map(([l]) => ({ label: l, value: l })), water, setWater, 'grid-cols-3')}</Field>
                     <Field label="Mop route">{seg(ROUTE.map(([l, val]) => ({ label: l, value: l, disabled: !has(v.mopRouteOptions, val) })), route, setRoute, 'grid-cols-3')}</Field>
                   </div>
-                  <span className="text-[12.5px] text-ink-dim">{mopOn ? (vacOn ? 'Vacuums and mops in one pass.' : 'Vacuum is off, so this is mop only.') : 'Mop is off, so this is vacuum only.'}</span>
+                  <span className="text-[16px] text-ink-dim">{mopOn ? (vacOn ? 'Vacuums and mops in one pass.' : 'Vacuum is off, so this is mop only.') : 'Mop is off, so this is vacuum only.'}</span>
                 </>)}
 
                 {sheet === 'rooms' && (<>
-                  <span className="text-[13px] text-ink-dim">Tap rooms here or on the map. None picked cleans the whole home.</span>
+                  <span className="text-[16px] text-ink-dim">Tap rooms here or on the map. None picked cleans the whole home.</span>
                   <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                     {v.rooms.map((r) => {
                       const picked = sel.includes(r.id)
                       return (
                         <button key={r.id} onClick={() => toggleRoom(r.id)} aria-pressed={picked} disabled={r.segment === null} title={r.segment === null ? 'No matching room in the Roborock app' : undefined}
-                          className="flex h-11 items-center gap-[7px] rounded-xl border px-[9px] text-left text-[12.5px] font-semibold disabled:opacity-35"
-                          style={{ borderColor: picked ? r.color : '#29333d', background: picked ? tint(r.color, 0.16) : '#252e38' }}>
+                          className="flex h-12 items-center gap-[7px] rounded-[20px] border px-[9px] text-left text-[16px] font-semibold disabled:opacity-35"
+                          style={{ borderColor: picked ? r.color : 'var(--color-edge)', background: picked ? tint(r.color, 0.16) : 'var(--color-lift)' }}>
                           <span className="h-[9px] w-[9px] shrink-0 rounded-[3px]" style={{ background: r.color }} />
                           <span className="truncate">{r.name}</span>
                         </button>
@@ -301,24 +298,24 @@ function MapPage({ v }: { v: VacuumState }) {
                 </>)}
 
                 {sheet === 'areas' && (v.areas ? (<>
-                  <span className="text-[13px] text-ink-dim">Drag on the map to draw an area. Areas replace any rooms you picked.</span>
+                  <span className="text-[16px] text-ink-dim">Drag on the map to draw an area. Areas replace any rooms you picked.</span>
                   <div className="flex flex-col gap-1.5">
                     {zones.map((z, i) => (
-                      <div key={i} className="flex h-11 items-center gap-2.5 rounded-xl bg-[#252e38] pl-3 pr-1.5">
+                      <div key={i} className="flex h-12 items-center gap-2.5 rounded-[20px] bg-lift pl-3 pr-1.5">
                         <span className="h-3 w-3 rounded-[2px] border-2 border-dashed border-white" />
-                        <span className="text-[13.5px] font-semibold">Area {i + 1}</span>
-                        <span className="text-[12.5px] text-ink-dim">{roomAt(z)}</span>
-                        <button onClick={() => setZones(zones.filter((_, j) => j !== i))} aria-label={`Remove area ${i + 1}`} className="ml-auto flex h-[34px] w-[34px] items-center justify-center rounded-full text-[#c9d2db]"><XIcon /></button>
+                        <span className="text-[16px] font-semibold">Area {i + 1}</span>
+                        <span className="text-[16px] text-ink-dim">{roomAt(z)}</span>
+                        <button onClick={() => setZones(zones.filter((_, j) => j !== i))} aria-label={`Remove area ${i + 1}`} className="ml-auto flex h-12 w-12 items-center justify-center rounded-full text-ink-soft"><XIcon /></button>
                       </div>
                     ))}
                     {zones.length < 5 && (
                       <button onClick={() => { setZones([...zones, [W / 2 - 80, H / 2 - 60, 160, 120]]); setSel([]) }}
-                        className="h-11 rounded-xl border border-dashed border-[#3a4652] text-[13.5px] font-medium text-[#c9d2db]">+ Add area</button>
+                        className="h-12 rounded-[20px] border border-dashed border-line text-[16px] font-medium text-ink-soft">+ Add area</button>
                     )}
                   </div>
                   <Field label="Passes">{seg([1, 2, 3].map((n) => ({ label: `${n}×`, value: n })), zonePasses, setZonePasses, 'grid-cols-3')}</Field>
                   {v.lineUp?.done && !v.lineUp.fromConfig && (
-                    <button onClick={() => void lineUp({ action: 'lineup-reset' }, 'reset')} className="self-start text-[12.5px] text-ink-dim underline underline-offset-2">
+                    <button onClick={() => void lineUp({ action: 'lineup-reset' }, 'reset')} className="self-start text-[16px] text-ink-dim underline underline-offset-2">
                       Areas landing in the wrong spot? Line up the map again
                     </button>
                   )}
@@ -331,18 +328,17 @@ function MapPage({ v }: { v: VacuumState }) {
               </div>
             )}
 
-            <div className="grid w-full grid-cols-4 gap-2 sm:flex sm:w-auto sm:flex-none sm:gap-2.5">
+            <div className="grid w-full grid-cols-4 gap-2 sm:flex sm:w-auto sm:flex-[3] sm:gap-2.5">
               {tools.map((t) => {
                 const open = sheet === t.id
                 return (
                   <button key={t.id} onClick={() => { setSheet(open ? null : t.id); setMsg(null) }} aria-expanded={open}
-                    className="flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] border px-2 text-left sm:w-[130px] sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3"
-                    style={{ borderColor: open ? '#e8edf2' : '#29333d', background: open ? '#252e38' : '#1c242c' }}>
-                    <span className="hidden h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full sm:flex"
-                      style={{ background: t.on ? '#e8edf2' : '#252e38', color: t.on ? '#0e1318' : '#8493a1' }}>{ICON[t.id]}</span>
+                    className={`flex h-[68px] min-w-0 flex-col items-center justify-center gap-1 rounded-[26px] px-1 text-left sm:flex-1 sm:flex-row sm:justify-start sm:gap-2.5 sm:px-2.5 ${open ? 'bg-lift-strong' : 'bg-lift'}`}>
+                    <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full sm:flex"
+                      style={{ background: t.on ? 'var(--color-ink)' : 'var(--color-lift-strong)', color: t.on ? 'var(--color-on-ink)' : 'var(--color-ink-dim)' }}>{ICON[t.id]}</span>
                     <span className="flex w-full min-w-0 flex-col items-center gap-0.5 sm:items-start">
-                      <span className="text-sm font-semibold">{t.label}</span>
-                      <span className="max-w-full truncate text-xs" style={{ color: t.on ? '#c9d2db' : '#8493a1' }}>{t.value}</span>
+                      <span className="text-[17px] font-semibold">{t.label}</span>
+                      <span className="max-w-full truncate text-[15px] sm:text-[16px]" style={{ color: t.on ? 'var(--color-ink-soft)' : 'var(--color-ink-dim)' }}>{t.value}</span>
                     </span>
                   </button>
                 )
@@ -350,60 +346,60 @@ function MapPage({ v }: { v: VacuumState }) {
             </div>
             {!d.running && !nothing && !zones.length && (
               <button type="button" aria-label="Start at a later time" title="Start at…"
-                onClick={() => { setSheet(null); setStartSheet({ title: sel.length === 1 ? v.rooms.find((r) => r.id === sel[0])?.name ?? what : sel.length ? `${sel.length} rooms` : 'Full clean', subtitle: `${what} · ${where}`, cmd: pickedCmd(), now: () => void start() }) }}
-                className="order-last flex h-16 w-16 shrink-0 items-center justify-center rounded-[14px] border border-edge bg-surface-raised text-ink hover:bg-[#252e38]">
-                <Clock size={22} />
+                onClick={() => { setSheet(null); setStartSheet({ title: sel.length === 1 ? v.rooms.find((r) => r.id === sel[0])?.name ?? what : sel.length ? `${sel.length} rooms` : 'Full clean', subtitle: `${what}, ${where}`, cmd: pickedCmd(), now: () => void start() }) }}
+                className="order-last flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-lift active:bg-lift-strong">
+                <Clock size={26} strokeWidth={2.1} />
               </button>
             )}
             <button onClick={() => void start()} aria-disabled={nothing} disabled={!!a.starting}
-              className="flex h-16 min-w-[220px] flex-1 items-center gap-3 rounded-[14px] px-[18px] text-left"
-              style={{ background: nothing ? '#252e38' : '#e8edf2', color: nothing ? '#8493a1' : '#0e1318' }}>
+              className="flex h-[68px] min-w-[220px] flex-1 items-center gap-3.5 rounded-full px-6 text-left"
+              style={{ background: nothing ? 'var(--color-lift)' : 'var(--color-ink)', color: nothing ? 'var(--color-ink-dim)' : 'var(--color-bg)' }}>
               {d.running && v.state !== 'paused'
                 ? <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
                 : <Play />}
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-base font-semibold">{a.starting === 'map' ? 'Starting…' : d.running ? (v.state === 'paused' ? 'Resume' : 'Pause') : 'Start'}</span>
-                <span className="truncate text-[12.5px] opacity-75">{d.running ? d.run?.name ?? '' : nothing ? 'Turn on Vacuum or Mop first' : [what, where, estMin(est)].filter(Boolean).join(' · ')}</span>
+                <span className="text-[17px] font-semibold">{a.starting === 'map' ? 'Starting…' : d.running ? (v.state === 'paused' ? 'Resume' : 'Pause') : 'Start'}</span>
+                <span className="truncate text-[16px] opacity-75">{d.running ? d.run?.name ?? '' : nothing ? 'Turn on Vacuum or Mop first' : [vacOn && mopOn ? null : what, where, estMin(est)].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}</span>
               </span>
             </button>
           </div>
         </div>
 
         {/* Presets + dock */}
-        <div className="flex w-full shrink-0 flex-col gap-2.5 lg:w-[320px]">
+        <div className="flex w-full shrink-0 flex-col gap-2.5 lg:w-[352px]">
           {visibleScheduled(v).length > 0 && (<>
-            <span className="text-[13px] font-semibold text-ink-dim">Scheduled</span>
+            <span className="px-1 text-[17px] font-semibold">Scheduled</span>
             {visibleScheduled(v).map((s) => <NextCleanRow key={s.id} s={s} onOpen={() => openDetail(s.id)} />)}
           </>)}
-          <span className="text-[13px] font-semibold text-ink-dim">Presets <span className="font-normal text-ink-faint">· hold to start later</span></span>
-          {[{ id: 'full', name: 'Full clean', sub: 'Vacuum + mop · whole home', color: '#e8edf2', available: true, reason: undefined as string | undefined, est: estimateRun(v, { rooms: [], vacuum: true, mop: true }) },
-            ...v.presets.map((p) => ({ ...p, est: estimateRun(v, { rooms: p.rooms, vacuum: p.vacuum, mop: p.mop }), sub: `${p.sub}${p.rooms.length > 1 ? ' · ' + p.rooms.map((id) => v.rooms.find((r) => r.id === id)?.name.replace(/ (bedroom|room)$/i, '')).join(', ') : ''}` }))].map((p) => (
-            <HoldButton key={p.id} disabled={!p.available || !!a.starting || d.running} title={p.reason ?? 'Tap to start · hold to start later'}
-              onTap={async () => { const ok = await (p.id === 'full' ? a.full() : a.preset(p.id)); if (ok) setMsg(`Started · ${p.name}`) }}
-              onHold={() => setStartSheet({ title: p.name, subtitle: p.sub, cmd: p.id === 'full' ? { action: 'clean', rooms: [], vacuum: true, mop: true } : { action: 'preset', preset: p.id }, now: async () => { const ok = await (p.id === 'full' ? a.full() : a.preset(p.id)); if (ok) setMsg(`Started · ${p.name}`) } })}
-              className="flex h-16 items-center gap-3 rounded-[14px] border border-edge bg-surface px-3.5 text-left hover:bg-surface-raised disabled:opacity-45">
+          <span className="mt-1 px-1 text-[17px] text-ink-dim"><b className="font-semibold text-ink">Presets</b> Hold one to start it later</span>
+          {[{ id: 'full', name: 'Full clean', sub: 'Vacuum + mop, whole home', color: 'var(--color-ink)', available: true, reason: undefined as string | undefined, est: estimateRun(v, { rooms: [], vacuum: true, mop: true }) },
+            ...v.presets.map((p) => ({ ...p, est: estimateRun(v, { rooms: p.rooms, vacuum: p.vacuum, mop: p.mop }), sub: `${p.sub}${p.rooms.length > 1 ? ', ' + p.rooms.map((id) => v.rooms.find((r) => r.id === id)?.name.replace(/ (bedroom|room)$/i, '')).join(', ') : ''}` }))].map((p) => (
+            <HoldButton key={p.id} disabled={!p.available || !!a.starting || d.running} title={p.reason ?? 'Tap to start, hold to start later'}
+              onTap={async () => { const ok = await (p.id === 'full' ? a.full() : a.preset(p.id)); if (ok) setMsg(`Started, ${p.name}`) }}
+              onHold={() => setStartSheet({ title: p.name, subtitle: p.sub, cmd: p.id === 'full' ? { action: 'clean', rooms: [], vacuum: true, mop: true } : { action: 'preset', preset: p.id }, now: async () => { const ok = await (p.id === 'full' ? a.full() : a.preset(p.id)); if (ok) setMsg(`Started, ${p.name}`) } })}
+              className="card2 flex min-h-[76px] items-center gap-3.5 rounded-[26px] px-5 py-2.5 text-left active:opacity-85 disabled:opacity-45">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[15px] font-semibold">{p.name}</span>
-                <span className="truncate text-[12.5px] text-ink-dim">{a.starting === p.id ? 'Starting…' : p.available ? p.sub : p.reason}</span>
+                <span className="text-[17px] font-semibold">{p.name}</span>
+                <span className="text-[17px] leading-tight text-ink-dim">{a.starting === p.id ? 'Starting…' : p.available ? p.sub : p.reason}</span>
               </span>
-              <span className="ml-auto shrink-0 font-mono text-sm font-semibold" style={{ color: p.est?.state === 'partial' ? AMBER : undefined }}>
+              <span className="ml-auto shrink-0 font-mono text-[17px] font-semibold" style={{ color: p.est?.state === 'partial' ? AMBER : undefined }}>
                 {estMin(p.est) ?? <span className="text-ink-dim"><Play size={16} /></span>}
               </span>
             </HoldButton>
           ))}
 
-          <div className="mt-auto flex flex-col gap-2.5 rounded-[14px] border border-edge bg-surface p-4">
-            <span className="text-[13px] font-semibold text-ink-dim">Dock</span>
+          <div className="card2 mt-auto flex flex-col gap-3 rounded-[28px] p-5">
+            <span className="font-display text-[20px] font-semibold leading-none">Dock</span>
             {dockRows(v).map((r) => (
-              <div key={r.label} className="flex items-center gap-2 text-[13.5px]">
+              <div key={r.label} className="flex items-center gap-2.5 text-[17px]">
                 <span className="h-2 w-2 rounded-full" style={{ background: r.bad ? AMBER : GREEN }} />
-                <span className="text-[#c9d2db]">{r.label}</span>
+                <span className="text-ink-soft">{r.label}</span>
                 <span className="ml-auto" style={{ color: r.bad ? AMBER : undefined }}>{r.value}</span>
               </div>
             ))}
             <button onClick={() => void a.dock()} disabled={v.state === 'docked' || v.state === 'returning'}
-              className="mt-1 h-11 rounded-xl border border-edge bg-surface-raised text-sm font-medium disabled:opacity-40">
+              className="mt-1 h-14 rounded-full bg-lift text-[17px] font-semibold active:bg-lift-strong disabled:opacity-40">
               {v.state === 'returning' ? 'Heading to the dock…' : 'Send to dock'}
             </button>
           </div>
@@ -433,7 +429,7 @@ function LineUpSteps({ v, busy, tapping, onDock, onTap, onCancelTap }: {
   const steps = [
     {
       title: 'Robot is on the dock',
-      sub: dockRead ? 'Done · dock position read' : docked ? 'Reads where the robot thinks the dock is' : 'Send the robot to the dock first',
+      sub: dockRead ? 'Done, dock position read' : docked ? 'Reads where the robot thinks the dock is' : 'Send the robot to the dock first',
       btn: busy === 'dock' ? 'Reading…' : dockRead ? 'Read again' : 'Read position',
       on: !dockRead, done: dockRead, disabled: !docked || !!busy, go: onDock,
     },
@@ -446,20 +442,20 @@ function LineUpSteps({ v, busy, tapping, onDock, onTap, onCancelTap }: {
   ]
   return (
     <div className="flex flex-col gap-3.5">
-      <span className="text-[13px] leading-relaxed text-ink-dim">
+      <span className="text-[16px] leading-relaxed text-ink-dim">
         Drawn areas need the map lined up with the robot’s own map. One time, two steps.
       </span>
       {steps.map((st, i) => (
         <div key={i} className="flex items-center gap-3">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
-            style={{ background: st.done ? GREEN : st.on ? '#e8edf2' : '#252e38', color: st.done || st.on ? '#0e1318' : '#8493a1' }}>{i + 1}</span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[16px] font-bold"
+            style={{ background: st.done ? GREEN : st.on ? 'var(--color-ink)' : 'var(--color-lift)', color: st.done || st.on ? 'var(--color-on-ink)' : 'var(--color-ink-dim)' }}>{i + 1}</span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-sm font-semibold" style={{ color: st.on || st.done ? '#e8edf2' : '#8493a1' }}>{st.title}</span>
-            <span className="text-[12.5px] text-ink-dim">{st.sub}</span>
+            <span className="text-[17px] font-semibold" style={{ color: st.on || st.done ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{st.title}</span>
+            <span className="text-[16px] text-ink-dim">{st.sub}</span>
           </span>
           <button onClick={st.go} disabled={st.disabled}
-            className="h-11 shrink-0 rounded-xl px-4 text-[13.5px] font-semibold disabled:opacity-40"
-            style={{ background: st.on ? '#e8edf2' : '#252e38', color: st.on ? '#0e1318' : '#c9d2db' }}>{st.btn}</button>
+            className="h-12 shrink-0 rounded-[20px] px-4 text-[16px] font-semibold disabled:opacity-40"
+            style={{ background: st.on ? 'var(--color-ink)' : 'var(--color-lift)', color: st.on ? 'var(--color-on-ink)' : 'var(--color-ink-soft)' }}>{st.btn}</button>
         </div>
       ))}
     </div>
@@ -472,29 +468,26 @@ function EstimateStrip({ est, what, showParts }: { est: Estimate; what: string; 
   const missing = est.parts.filter((p) => p.minutes === null)
   const parts = showParts || missing.length ? est.parts : []
   return (
-    <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2.5 rounded-[14px] border bg-surface-raised px-4 py-3"
-      style={{ borderColor: est.state === 'partial' ? tint(AMBER, 0.5) : '#29333d' }}>
+    <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2.5 rounded-[26px] bg-lift px-5 py-3.5">
       <div className="flex shrink-0 items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full" style={{ background: none ? '#252e38' : '#e8edf2', color: none ? '#8493a1' : '#0e1318' }}>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full" style={{ background: none ? 'var(--color-lift)' : 'var(--color-ink)', color: none ? 'var(--color-ink-dim)' : 'var(--color-on-ink)' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2" /><path d="M9 2h6" /></svg>
         </span>
         <span className="flex flex-col gap-px">
-          <span className="font-display text-[26px] font-semibold leading-none" style={{ color: none ? '#c9d2db' : undefined }}>
+          <span className="font-display text-[26px] font-semibold leading-none" style={{ color: none ? 'var(--color-ink-soft)' : undefined }}>
             {none ? 'No estimate yet' : `~${est.minutes} min${est.state === 'partial' ? ' +' : ''}`}
           </span>
-          <span className="text-[13px] text-[#c9d2db]">{none ? 'Learns from this run' : `Done ~${doneBy(est.minutes)} if started now`}</span>
+          <span className="text-[16px] text-ink-soft">{none ? 'Learns from this run' : `Done ~${doneBy(est.minutes)} if started now`}</span>
         </span>
       </div>
-      <span className="hidden w-px self-stretch bg-edge sm:block" />
-      <div className="flex min-w-[200px] flex-1 flex-col gap-[7px]">
-        <span className="text-sm font-semibold">{what}</span>
+            <div className="flex min-w-[200px] flex-1 flex-col gap-[7px]">
+        <span className="text-[17px] font-semibold">{what}</span>
         {parts.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {parts.map((p) => (
-              <span key={p.id} className="flex h-6 items-center gap-1.5 rounded-[7px] border px-2 text-xs"
-                style={{ borderColor: p.minutes === null ? tint(AMBER, 0.6) : '#29333d', color: p.minutes === null ? AMBER : '#c9d2db' }}>
+              <span key={p.id} className="flex h-8 items-center gap-2 rounded-full bg-lift px-3 text-[16px]" style={{ color: p.minutes === null ? AMBER : undefined }}>
                 <span className="h-[7px] w-[7px] rounded-[2px]" style={{ background: p.color }} />
-                {p.name.replace(/ (bedroom|room)$/i, '')}{p.minutes === null ? ' · not timed yet' : ` ${p.minutes} min`}
+                {p.name.replace(/ (bedroom|room)$/i, '')}{p.minutes === null ? ', not timed yet' : ` ${p.minutes} min`}
               </span>
             ))}
           </div>
@@ -505,7 +498,7 @@ function EstimateStrip({ est, what, showParts }: { est: Estimate; what: string; 
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="flex flex-col gap-2"><span className="text-[13px] text-ink-dim">{label}</span>{children}</div>
+  return <div className="flex flex-col gap-2"><span className="text-[16px] text-ink-dim">{label}</span>{children}</div>
 }
 
 function ZoneBox({ z, label }: { z: Box; label: string }) {
@@ -513,9 +506,9 @@ function ZoneBox({ z, label }: { z: Box; label: string }) {
   return (
     <div className="pointer-events-none absolute rounded border-2 border-dashed border-white bg-white/15"
       style={{ left: `${(z[0] / W) * 100}%`, top: `${(z[1] / H) * 100}%`, width: `${(z[2] / W) * 100}%`, height: `${(z[3] / H) * 100}%` }}>
-      {label && <span className="absolute left-2 top-1.5 text-xs font-semibold text-white">{label}</span>}
-      <span className="absolute -bottom-[7px] -right-[7px] h-3 w-3 rounded-full border-2 border-[#0b1015] bg-white" />
-      <span className="absolute -left-[7px] -top-[7px] h-3 w-3 rounded-full border-2 border-[#0b1015] bg-white" />
+      {label && <span className="absolute left-2 top-1.5 text-[16px] font-semibold text-white">{label}</span>}
+      <span className="absolute -bottom-[7px] -right-[7px] h-3 w-3 rounded-full border-2 border-well bg-white" />
+      <span className="absolute -left-[7px] -top-[7px] h-3 w-3 rounded-full border-2 border-well bg-white" />
     </div>
   )
 }

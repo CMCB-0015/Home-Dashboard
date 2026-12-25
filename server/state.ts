@@ -155,7 +155,7 @@ export function buildState(): HomeState {
   const cameras = fromHa('cameras', camerasState, demo.cameras)
   if (sources.cameras === 'live') alerts.push(...cameraAlerts(cameras))
 
-  if (haConfigured && !haUp) alert('climate', 'critical', 'Home Assistant', "Can't reach Home Assistant — reconnecting")
+  if (haConfigured && !haUp) alert('climate', 'critical', 'Home Assistant', 'Not answering, reconnecting')
 
   return {
     ...demo,

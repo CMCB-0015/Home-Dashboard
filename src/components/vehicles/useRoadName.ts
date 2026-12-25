@@ -38,7 +38,7 @@ export function roadName(results: any[]): string | null {
   const road = pick('route')?.short_name ?? null
   const town = (pick('locality') ?? pick('postal_town') ?? pick('sublocality') ?? pick('administrative_area_level_3'))?.long_name ?? null
   const parts = [road, town].filter(Boolean)
-  return parts.length ? parts.join(' · ') : null
+  return parts.length ? parts.join(', ') : null
 }
 
 async function lookUp(key: string, here: Spot) {

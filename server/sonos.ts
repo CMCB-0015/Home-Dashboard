@@ -162,7 +162,7 @@ function nameTaken(name: string, exceptId?: string) {
 export async function savePreset(body: { name?: unknown; favoriteId?: unknown; speakers?: unknown; shuffle?: unknown }) {
   const name = cleanName(body.name)
   if (nameTaken(name)) throw new Error(`There's already a quick-play button called "${name}"`)
-  if (saved.length >= MAX_SAVED) throw new Error(`That's ${MAX_SAVED} saved buttons — delete one first`)
+  if (saved.length >= MAX_SAVED) throw new Error(`That's ${MAX_SAVED} saved buttons. Delete one first`)
   const fav = favorites.find((f) => f.id === String(body.favoriteId))
   if (!fav) throw new Error('Pick a Sonos Favorite to play')
   const all = speakers()
@@ -300,14 +300,14 @@ function needReachable(ids: string[]) {
   for (const id of ids) {
     const s = ha.states.get(id)
     if (!s) throw new Error('That speaker isn’t in Home Assistant')
-    if (!available(s)) throw new Error(`${ha.name(s)} isn’t reachable — it may be asleep, in Bluetooth mode or off Wi-Fi`)
+    if (!available(s)) throw new Error(`${ha.name(s)} isn’t reachable. It may be asleep, in Bluetooth mode or off Wi-Fi`)
   }
 }
 
 /** Group exactly these speakers (first one leads), set volumes, play the Favorite, set shuffle. */
 export async function playOn(favoriteId: string, speakerIds: string[], opts: { volumes?: Record<string, number>; shuffle?: boolean; name?: string } = {}) {
   const fav = favorites.find((f) => f.id === favoriteId)
-  if (!fav) throw new Error('That Sonos Favorite isn’t there anymore — check the Sonos app')
+  if (!fav) throw new Error('That Sonos Favorite isn’t there anymore. Check the Sonos app')
   const ids = [...new Set(speakerIds)].filter((id) => typeof id === 'string')
   if (!ids.length) throw new Error('Pick at least one speaker first')
   needReachable(ids)
@@ -326,7 +326,7 @@ export async function playOn(favoriteId: string, speakerIds: string[], opts: { v
   try {
     await ha.callService('media_player', 'play_media', { media_content_type: 'favorite_item_id', media_content_id: fav.id, enqueue: 'replace' }, [lead])
   } catch (e) {
-    throw new Error(`Sonos couldn’t play "${fav.name}" — if it’s a Tidal playlist, check that Tidal is still signed in in the Sonos app (${e instanceof Error ? e.message : e})`)
+    throw new Error(`Sonos couldn’t play "${fav.name}". If it’s a Tidal playlist, check that Tidal is still signed in in the Sonos app (${e instanceof Error ? e.message : e})`)
   }
   if (typeof opts.shuffle === 'boolean') await ha.callService('media_player', 'shuffle_set', { shuffle: opts.shuffle }, [lead]).catch(() => {})
   started = { leaderId: lead, name: opts.name ?? fav.name, at: Date.now() }
@@ -344,7 +344,68 @@ export async function playPreset(id: string) {
   })
 }
 
-export async function sonosCommand(body: { command?: string; value?: unknown; speakerId?: string }) {
+/**
+ * Several speakers' volumes at once, each to an exact number (2.0.0). The screen works out the
+ * group's step (every speaker by the same whole number, so the balance stays) and sends where
+ * each one should end up, so a lost or late message can never add up to a wrong volume.
+ */
+async function setVolumes(raw: unknown) {
+  const want = Object.entries((raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>).map(([id, v]) => [id, Math.round(Number(v))] as const)
+  if (!want.length) throw new Error('Which speaker?')
+  const known = new Set(sonosPlayers().map((p) => p.entity_id))
+  for (const [id, v] of want) {
+    if (!known.has(id)) throw new Error('One of those speakers isn’t a Sonos speaker')
+    if (!Number.isFinite(v) || v < 0 || v > 100) throw new Error('Volume must be 0–100')
+  }
+  needReachable(want.map(([id]) => id))
+  await Promise.all(want.map(([id, v]) => ha.callService('media_player', 'volume_set', { volume_level: v / 100 }, [id])))
+}
+
+// ── Grouping while the music plays (2.0.0) ───────────────────────────────
+let wantedGroup: string[] | null = null
+let regrouping: Promise<void> | null = null
+
+/** Which of these speakers leads now (Home Assistant lists a group's leader first) */
+const leaderAmong = (ids: string[]) => ids.find((id) => { const s = ha.states.get(id); return !!s && groupOf(s)[0] === id && ids.every((x) => groupOf(s).includes(x)) })
+
+async function regroup(ids: string[]) {
+  const p = leader()
+  if (!p) throw new Error('No Sonos speaker is reachable right now')
+  const lead = p.entity_id, now = groupOf(p)
+  const fresh = ids.filter((id) => !now.includes(id)), leave = now.filter((id) => !ids.includes(id))
+  // New speakers join first, then the others drop out, so the music never stops
+  if (fresh.length) await ha.callService('media_player', 'join', { group_members: fresh }, [lead])
+  const others = leave.filter((id) => id !== lead)
+  if (others.length) await ha.callService('media_player', 'unjoin', {}, others)
+  if (!leave.includes(lead)) return
+  // The speaker that led the group leaves last: Sonos hands its queue to the ones that stay, and one of
+  // them takes over. Follow the music to its new leader, so the card and its "From …" stay right.
+  const move = async (to: string) => { if (started?.leaderId === lead || started?.leaderId === ids[0]) { started = { ...started, leaderId: to }; await cacheSet(STARTED_KEY, started) } }
+  await ha.callService('media_player', 'unjoin', {}, [lead])
+  await move(ids[0])
+  for (let i = 0; i < 24; i++) {
+    const to = leaderAmong(ids)
+    if (to) return move(to)
+    await new Promise((r) => setTimeout(r, 250))
+  }
+}
+
+/** Play on exactly these speakers from now on. Quick taps in a row end on the last one asked for. */
+export async function setGroup(speakerIds: unknown) {
+  const known = new Set(sonosPlayers().map((p) => p.entity_id))
+  const ids = [...new Set(Array.isArray(speakerIds) ? speakerIds : [])].filter((id): id is string => typeof id === 'string' && known.has(id))
+  if (!ids.length) throw new Error('Pick at least one speaker')
+  needReachable(ids)
+  wantedGroup = ids
+  regrouping ??= (async () => {
+    while (wantedGroup) { const next = wantedGroup; wantedGroup = null; await regroup(next) }
+  })().finally(() => { regrouping = null; wantedGroup = null })
+  return regrouping
+}
+
+export async function sonosCommand(body: { command?: string; value?: unknown; speakerId?: string; volumes?: unknown; speakerIds?: unknown }) {
+  if (body.command === 'volumes') return setVolumes(body.volumes)
+  if (body.command === 'group') return setGroup(body.speakerIds)
   // Volume for one speaker (Sonos page)
   if (body.command === 'speaker-volume') {
     if (!body.speakerId) throw new Error('Which speaker?')

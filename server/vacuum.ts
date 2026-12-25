@@ -89,7 +89,7 @@ async function loadRooms(vacId: string) {
     }
     segments = next
     void cacheSet('vacuum-segments', segments)
-    roomsError = roborockRooms.length ? null : 'roborock.get_maps returned no rooms — name the rooms in the Roborock app'
+    roomsError = roborockRooms.length ? null : 'roborock.get_maps returned no rooms. Name the rooms in the Roborock app'
     roomsLoadedFor = vacId
     ha.notify()
   } catch (e) {
@@ -116,7 +116,7 @@ async function robotPosition(id: string): Promise<[number, number]> {
   catch (e) { throw new Error(`Couldn’t read the robot’s position: ${e instanceof Error ? e.message : e}`) }
   const p = res?.[id] ?? (Object.values(res ?? {})[0] as any) ?? res
   const x = Number(p?.x), y = Number(p?.y)
-  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('The robot didn’t report its position — try again in a moment')
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('The robot didn’t report its position. Try again in a moment')
   return [x, y]
 }
 
@@ -126,10 +126,10 @@ export function solveCalibration(dockPlan: [number, number], dockRobot: [number,
   const dpx = plan[0] - dockPlan[0], dpy = plan[1] - dockPlan[1]
   if (Math.abs(dpx) < W * 0.2 || Math.abs(dpy) < H * 0.2) throw new Error('Pick a spot further from the dock, both across and up the map (the far side of the Master bedroom works well)')
   const drx = robot[0] - dockRobot[0], dry = robot[1] - dockRobot[1]
-  if (Math.abs(drx) < 500 || Math.abs(dry) < 500) throw new Error('The robot hasn’t moved far enough from the dock — pause it further away, then tap where it is')
+  if (Math.abs(drx) < 500 || Math.abs(dry) < 500) throw new Error('The robot hasn’t moved far enough from the dock. Pause it further away, then tap where it is')
   const bx = drx / dpx, by = dry / dpy
   const ratio = Math.abs(bx) / Math.abs(by)
-  if (ratio < 0.7 || ratio > 1.43) throw new Error('That tap doesn’t match where the robot is — check the spot and try again')
+  if (ratio < 0.7 || ratio > 1.43) throw new Error('That tap doesn’t match where the robot is. Check the spot and try again')
   return { x: [dockRobot[0] - bx * dockPlan[0], bx], y: [dockRobot[1] - by * dockPlan[1], by] }
 }
 
@@ -338,7 +338,7 @@ function suctionOption(options: string[], want: string): string | null {
 export async function vacuumCommand(b: VacuumCommand) {
   const e = resolve()
   if (!e) throw new Error('The vacuum isn’t in Home Assistant yet')
-  if (e.vac.state === 'unavailable') throw new Error('The vacuum isn’t responding — check it’s on Wi-Fi')
+  if (e.vac.state === 'unavailable') throw new Error('The vacuum isn’t responding. Check it’s on Wi-Fi')
   const id = e.vac.entity_id
   const vac = (service: string, data: Record<string, unknown> = {}) => ha.callService('vacuum', service, data, [id])
 
@@ -399,7 +399,7 @@ async function clean(e: NonNullable<ReturnType<typeof resolve>>, b: VacuumComman
   const id = e.vac.entity_id
   const doVac = b.vacuum !== false, doMop = b.mop !== false
   if (!doVac && !doMop) throw new Error('Turn on Vacuum or Mop first')
-  if (e.vac.state === 'cleaning') throw new Error('It’s already cleaning — pause or send it to the dock first')
+  if (e.vac.state === 'cleaning') throw new Error('It’s already cleaning. Pause or send it to the dock first')
 
   // Check the rooms before changing any settings
   const picked = (b.rooms ?? []).filter((r, i, a) => a.indexOf(r) === i)
@@ -411,9 +411,9 @@ async function clean(e: NonNullable<ReturnType<typeof resolve>>, b: VacuumComman
   const missing = needSegments ? ids.filter((r) => segments[r] === undefined) : []
   if (missing.length) {
     const names = missing.map((r) => HOME.vacuum.rooms.find((x) => x.id === r)?.name ?? r)
-    throw new Error(`No Roborock room matches ${names.join(', ')} — check the room names in the Roborock app`)
+    throw new Error(`No Roborock room matches ${names.join(', ')}. Check the room names in the Roborock app`)
   }
-  if (b.areas?.length && !calibration()) throw new Error('Drawn areas need the map lined up first (Areas → Line up the map) — pick rooms instead')
+  if (b.areas?.length && !calibration()) throw new Error('Drawn areas need the map lined up first (Areas → Line up the map). Pick rooms instead')
 
   // 1. Settings: suction (off = mop only), water flow (off = vacuum only), mop route
   const fanList: string[] = Array.isArray(e.vac.attributes.fan_speed_list) ? e.vac.attributes.fan_speed_list.map(String) : []

@@ -170,7 +170,7 @@ function checkCmd(c: any): { cmd: VacuumCommand; name: string } {
     return { cmd: { action: 'preset', preset: p.id }, name: p.name }
   }
   if (c.action !== 'clean') throw new Error('Nothing to schedule')
-  if (c.areas?.length) throw new Error('Drawn areas can’t be scheduled — pick rooms instead')
+  if (c.areas?.length) throw new Error('Drawn areas can’t be scheduled. Pick rooms instead')
   const known = new Set<string>(HOME.vacuum.rooms.map((r) => r.id))
   const rooms: string[] = Array.isArray(c.rooms) ? c.rooms.map(String) : []
   if (rooms.some((r) => !known.has(r))) throw new Error('Unknown room')
@@ -188,14 +188,14 @@ function checkCmd(c: any): { cmd: VacuumCommand; name: string } {
 function checkTime(at: unknown): number {
   const t = typeof at === 'string' ? Date.parse(at) : Number(at)
   if (!Number.isFinite(t)) throw new Error('Pick a start time')
-  if (t < Date.now() + 30_000) throw new Error('That time has passed — pick a later one, or Now')
+  if (t < Date.now() + 30_000) throw new Error('That time has passed. Pick a later one, or Now')
   if (t > Date.now() + MAX_AHEAD_MS) throw new Error('Cleans can be set up to 14 days ahead')
   return t
 }
 
 /** Actions from the dashboard: add, update, cancel, dismiss, run-now */
 export async function vacuumScheduledCommand(action: string, b: { id?: string; cmd?: unknown; at?: unknown }): Promise<void> {
-  if (!loaded) throw new Error('Panel is still starting — try again in a moment')
+  if (!loaded) throw new Error('Panel is still starting. Try again in a moment')
   const find = () => { const r = list.find((x) => x.id === b.id); if (!r) throw new Error('That scheduled clean is gone (it may have just started)'); return r }
 
   if (action === 'add') {

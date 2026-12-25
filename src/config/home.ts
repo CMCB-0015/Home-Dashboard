@@ -78,7 +78,7 @@ export const HOME = {
     ],
     /** One-tap speaker groups on the Sonos page. "*" means every speaker. */
     groupChips: [
-      { label: 'Patio 1 + 2', speakers: ['Patio 1', 'Patio 2'] },
+      { label: 'Patio', speakers: ['Patio 1', 'Patio 2'] },
       { label: 'Garage', speakers: ['Roam 2'] },
       { label: 'Everywhere', speakers: ['*'] },
     ],

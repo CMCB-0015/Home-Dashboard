@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fan } from 'lucide-react'
 import { useHome } from '../../lib/useHome'
 import type { BedroomFan, HomeState } from '../../types'
-import { Popup } from './Popup'
+import { Switch } from '../Sheet'
+import { Popup, PopupTitle } from './Popup'
 
 // The bedroom fan pop-up (1.35.0, "Dec 4 · Bedroom fan pop-up (HubSpace)" on the
 // "Panel Connections Drawer" canvas): laid out like the HubSpace app in Panel's colors.
-// MASTER BEDROOM rule; fan icon (spins with the fan, glows in the light's color) +
-// "Ceiling Fan" + a whole-device switch; Brightness + light switch; white-temp dots (not
+// the fan (spins with the real one, glows in the light's color) + a whole-device switch; Brightness + light switch; white-temp dots (not
 // a slider), from the light's real range; speed buttons + fan switch; Comfort Breeze,
 // only while the fan runs. Amber for the light, teal for the fan.
 
 const AMBER = '#f2b84b'
-const TEAL = '#35c2d6'
-const OFF = '#3a4550'
 
 /** Rough color of a white tone, for the dots and the fan's glow */
 const TONES: [number, string][] = [[2200, '#ec7a2c'], [2700, '#ef8a3c'], [3000, '#f6cf55'], [3500, '#fbf5e3'], [4000, '#cfeaff'], [5000, '#7fc8ef'], [6500, '#6ab4ea']]
@@ -43,8 +42,8 @@ export function FanPopup({ onClose }: { onClose: () => void }) {
 
   if (!f) {
     return (
-      <Popup label="Bedroom fan" width={560} onClose={onClose} header={<Rule room="Master bedroom" />}>
-        <p className="py-6 text-center text-sm text-ink-dim">The bedroom fan isn’t in Home Assistant right now.</p>
+      <Popup label="Bedroom fan" width={600} onClose={onClose} header={<PopupTitle icon={<Fan size={30} strokeWidth={2} aria-hidden />} title="Ceiling fan" sub="Master bedroom" />}>
+        <p className="py-6 text-center text-[17px] text-ink-dim">The bedroom fan isn’t in Home Assistant right now.</p>
       </Popup>
     )
   }
@@ -97,40 +96,32 @@ export function FanPopup({ onClose }: { onClose: () => void }) {
   const spin = fanOn ? `fan-spin ${[1.6, 1.0, 0.6][Math.min(2, Math.floor(((speed - 1) * 3) / speeds))] ?? 1}s linear infinite` : 'none'
 
   return (
-    <Popup label="Bedroom fan" width={560} onClose={onClose} header={<Rule room={f.room} />}>
-      {/* Device row: icon + name + whole-fan switch */}
-      <div className="flex items-center gap-4">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-raised"
-          style={{ boxShadow: lightOn ? `0 0 28px ${glowColor}66` : 'none' }}>
-          <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden style={{ animation: spin }}>
-            <g fill={fanOn || lightOn ? '#d8c3a5' : '#56636f'}>
-              <path d="M20 20 L17 3 Q20 1 23 3 Z" /><path d="M20 20 L36 14 Q38 17 36 21 Z" /><path d="M20 20 L29 35 Q26 38 22 36 Z" />
-              <path d="M20 20 L8 34 Q5 32 5 28 Z" /><path d="M20 20 L3 15 Q3 11 6 10 Z" />
-            </g>
-            <circle cx="20" cy="20" r="6" fill={lightOn ? glowColor : '#8493a1'} />
-          </svg>
-        </span>
-        <span className="flex-1 font-display text-2xl font-semibold">Ceiling Fan</span>
-        <Toggle on={lightOn || fanOn} color={AMBER} label="Fan and light" onChange={setAll} disabled={!light?.available && !fan?.available} />
-      </div>
-
+    <Popup label="Bedroom fan" width={600} onClose={onClose} header={<>
+      <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-lift" style={{ boxShadow: lightOn ? `0 0 34px ${glowColor}88` : 'none' }}>
+        <svg width="46" height="46" viewBox="0 0 40 40" aria-hidden style={{ animation: spin }}>
+          <g fill={fanOn || lightOn ? '#b99b72' : 'var(--color-ink-faint)'}>
+            <path d="M20 20 L17 3 Q20 1 23 3 Z" /><path d="M20 20 L36 14 Q38 17 36 21 Z" /><path d="M20 20 L29 35 Q26 38 22 36 Z" />
+            <path d="M20 20 L8 34 Q5 32 5 28 Z" /><path d="M20 20 L3 15 Q3 11 6 10 Z" />
+          </g>
+          <circle cx="20" cy="20" r="6" fill={lightOn ? glowColor : 'var(--color-ink-dim)'} />
+        </svg>
+      </span>
+      <div className="flex min-w-0 flex-col gap-1"><h2 className="font-display text-[26px] font-semibold leading-tight tracking-tight fit:text-[30px]">Ceiling fan</h2><span className="text-[17px] text-ink-dim">{f.room}</span></div>
+      <span className="flex-1" /><Switch on={lightOn || fanOn} label="Fan and light" onChange={setAll} disabled={!light?.available && !fan?.available} />
+    </>}>
       {/* Light */}
       {light && (
         <div className="flex flex-col gap-2.5" style={{ opacity: light.available ? 1 : 0.45 }}>
           <Label icon={<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}
             text="Brightness" value={light.available ? (lightOn || bri !== null ? `${shownBri}%` : 'Off') : 'Offline'} />
           <div className="flex items-center gap-4">
-            <div className="relative h-11 flex-1">
-              <div className="absolute inset-x-0 top-[9px] h-[26px] overflow-hidden rounded-full border border-edge bg-surface-raised">
-                <div className="h-full rounded-full" style={{ width: `${shownBri}%`, background: lightOn || bri !== null ? AMBER : OFF }} />
-              </div>
-              <span className="pointer-events-none absolute top-1.5 -ml-[26px] h-8 w-[52px] rounded-full bg-[#f4f6f8] shadow-[0_1px_4px_rgba(0,0,0,0.45)]"
-                style={{ left: `calc(26px + (100% - 52px) * ${shownBri / 100})` }} />
+            <div className="relative h-15 flex-1 overflow-hidden rounded-full bg-lift focus-within:outline-3 focus-within:outline-ink">
+              <div className="h-full" style={{ width: `${shownBri}%`, background: AMBER, opacity: lightOn || bri !== null ? 1 : 0 }} />
               <input type="range" min={1} max={100} value={Math.max(1, shownBri)} aria-label="Brightness" disabled={!light.available}
                 onChange={(e) => moveBri(Number(e.target.value))}
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
             </div>
-            <Toggle on={lightOn} color={AMBER} label="Light" onChange={setLight} disabled={!light.available} />
+            <Switch on={lightOn} label="Light" onChange={setLight} disabled={!light.available} />
           </div>
 
           {presets.length > 0 && <>
@@ -143,8 +134,8 @@ export function FanPopup({ onClose }: { onClose: () => void }) {
                 const c = toneColor(k)
                 return (
                   <button key={k} onClick={() => pickKelvin(k)} aria-label={`${k} kelvin`} aria-pressed={sel} disabled={!light.available}
-                    className="h-[60px] w-[60px] rounded-full p-0"
-                    style={{ background: c, border: sel ? '3px solid #e8edf2' : '3px solid transparent', boxShadow: sel && lightOn ? `0 0 18px ${c}88` : 'none', opacity: lightOn ? 1 : 0.45 }} />
+                    className="h-16 w-16 rounded-full p-0"
+                    style={{ background: c, boxShadow: sel ? `0 0 0 4px var(--color-surface), 0 0 0 8px var(--color-ink)` : 'inset 0 0 0 1px rgba(20,33,43,.16)', opacity: lightOn ? 1 : 0.45 }} />
                 )
               })}
             </div>
@@ -154,7 +145,7 @@ export function FanPopup({ onClose }: { onClose: () => void }) {
 
       {/* Fan */}
       {fan && (
-        <div className="flex flex-col gap-2" style={{ opacity: fan.available ? 1 : 0.45 }}>
+        <div className="flex flex-col gap-2.5" style={{ opacity: fan.available ? 1 : 0.45 }}>
           <Label icon={<path d="M3 8h11a3 3 0 1 0-3-3M3 16h15a3 3 0 1 1-3 3M3 12h18" />}
             text="Fan speed" value={!fan.available ? 'Offline' : breezeOn ? 'Breeze' : fanOn ? String(speed) : 'Off'} />
           <div className="flex items-center gap-4">
@@ -163,14 +154,13 @@ export function FanPopup({ onClose }: { onClose: () => void }) {
                 const sel = fanOn && !breezeOn && n === speed
                 return (
                   <button key={n} onClick={() => pickSpeed(n)} aria-pressed={sel} disabled={!fan.available}
-                    className="h-12 rounded-xl border text-[17px] font-semibold"
-                    style={{ background: sel ? TEAL : '#1c242c', borderColor: sel ? TEAL : '#29333d', color: sel ? '#0e1318' : fanOn ? '#e8edf2' : '#8493a1' }}>
+                    className={`h-15 rounded-full text-[20px] font-semibold ${sel ? 'bg-ink text-on-ink' : 'bg-lift active:bg-lift-strong'}`}>
                     {n}
                   </button>
                 )
               })}
             </div>
-            <Toggle on={fanOn} color={TEAL} label="Fan" onChange={setFan} disabled={!fan.available} />
+            <Switch on={fanOn} label="Fan" onChange={setFan} disabled={!fan.available} />
           </div>
         </div>
       )}
@@ -178,39 +168,19 @@ export function FanPopup({ onClose }: { onClose: () => void }) {
       {/* Comfort Breeze: only when the fan offers it, and only while it runs */}
       {fan?.breeze && (
         <div className="flex items-center justify-between" style={{ opacity: fanOn ? 1 : 0.4 }}>
-          <span className="text-[17px] font-medium">Comfort Breeze</span>
-          <Toggle on={breezeOn} color={TEAL} label="Comfort Breeze" onChange={setBreeze} disabled={!fanOn} />
+          <span className="text-[20px] font-semibold">Comfort Breeze</span>
+          <Switch on={breezeOn} label="Comfort Breeze" onChange={setBreeze} disabled={!fanOn} />
         </div>
       )}
     </Popup>
   )
 }
 
-function Rule({ room }: { room: string }) {
-  return (
-    <div className="flex flex-1 items-center gap-3.5">
-      <h2 className="whitespace-nowrap font-display text-[15px] font-semibold uppercase tracking-[3px]" style={{ color: AMBER }}>{room}</h2>
-      <span className="h-px flex-1" style={{ background: 'rgba(242,184,75,0.45)' }} />
-    </div>
-  )
-}
-
 function Label({ icon, text, value }: { icon: ReactNode; text: string; value: string }) {
   return (
-    <div className="flex items-center gap-2 text-[15px] text-[#c3ccd5]">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c3ccd5" strokeWidth="1.8" strokeLinecap="round" aria-hidden>{icon}</svg>
+    <div className="flex items-center gap-2.5 text-[17px] text-ink-dim">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>{icon}</svg>
       <span>{text}</span><span className="font-semibold text-ink">{value}</span>
     </div>
-  )
-}
-
-/** The HubSpace-style switch (64 × 36) */
-function Toggle({ on, color, label, onChange, disabled }: { on: boolean; color: string; label: string; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return (
-    <button role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
-      className="flex h-9 w-16 shrink-0 rounded-full p-[3px] transition-colors disabled:opacity-40"
-      style={{ background: on ? color : OFF, justifyContent: on ? 'flex-end' : 'flex-start' }}>
-      <span className="h-[30px] w-[30px] rounded-full bg-[#f4f6f8] shadow-[0_1px_3px_rgba(0,0,0,0.4)]" />
-    </button>
   )
 }

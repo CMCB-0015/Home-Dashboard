@@ -1,64 +1,45 @@
-import { useId } from 'react'
 import type { WeatherIcon as Kind } from '../types'
 
 // Simple, original weather glyphs drawn in SVG (0–48 coordinate box).
+// Colors come from the theme (.wx-* in look.css), so they suit light and dark.
 
-const SUN = 'var(--color-weather)'
-const CLOUD = '#c7d1db'
-const CLOUD_DARK = '#8e9aa6'
-const MOON = '#e6e1c9'
-const RAIN = 'var(--color-rain)'
+const disc = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
+const rays = (x: number, y: number, a: number, b: number) => Array.from({ length: 8 }, (_, i) => {
+  const t = (i * Math.PI) / 4, c = Math.cos(t), s = Math.sin(t)
+  return `M${(x + c * a).toFixed(1)} ${(y + s * a).toFixed(1)}L${(x + c * b).toFixed(1)} ${(y + s * b).toFixed(1)}`
+}).join('')
 
-function Sun({ cx = 24, cy = 24, r = 9 }) {
-  const rays = Array.from({ length: 8 }, (_, i) => {
-    const a = (i * Math.PI) / 4
-    return <line key={i} x1={cx + Math.cos(a) * (r + 3)} y1={cy + Math.sin(a) * (r + 3)} x2={cx + Math.cos(a) * (r + 7)} y2={cy + Math.sin(a) * (r + 7)} stroke={SUN} strokeWidth={2.5} strokeLinecap="round" />
-  })
-  return <g>{rays}<circle cx={cx} cy={cy} r={r} fill={SUN} /></g>
+const CLOUD = 'M14 36a9 9 0 0 1-1.2-17.9A12 12 0 0 1 35.6 20 8.2 8.2 0 0 1 35 36Z'
+const CLOUD_LOW = 'M13 41a8.6 8.6 0 0 1-1.1-17.1A11.6 11.6 0 0 1 34 25.8 7.7 7.7 0 0 1 33.4 41Z' // room for a sun or moon behind it
+const CLOUD_HIGH = 'M14 30a8.8 8.8 0 0 1-1.1-17.5A11.8 11.8 0 0 1 35.4 14.4 7.9 7.9 0 0 1 34.8 30Z' // room for rain under it
+const MOON = 'M32.5 31A13.6 13.6 0 0 1 19.5 11a14 14 0 1 0 18.4 18 13.4 13.4 0 0 1-5.4 2Z'
+const MOON_SMALL = 'M36.4 21.3A9.3 9.3 0 0 1 27.5 7.6a9.6 9.6 0 1 0 12.6 12.3 9.2 9.2 0 0 1-3.7 1.4Z'
+
+interface Art { sun?: string; rays?: string; moon?: string; cloud?: string; drops?: string; snow?: string; bolt?: string; mist?: string }
+const ART: Record<Kind, Art> = {
+  sun: { sun: disc(24, 24, 9.5), rays: rays(24, 24, 14, 18.5) },
+  moon: { moon: MOON },
+  pcloudy: { sun: disc(31, 16, 7.5), rays: rays(31, 16, 11, 14.5), cloud: CLOUD_LOW },
+  'pcloudy-night': { moon: MOON_SMALL, cloud: CLOUD_LOW },
+  cloudy: { cloud: CLOUD },
+  fog: { cloud: CLOUD_HIGH, mist: 'M12 36h24M16 42h16' },
+  rain: { cloud: CLOUD_HIGH, drops: 'M16.5 35l-2.4 6.5M25 35l-2.4 6.5M33.5 35l-2.4 6.5' },
+  snow: { cloud: CLOUD_HIGH, snow: disc(15.5, 37.5, 2.3) + disc(24, 41, 2.3) + disc(32.5, 37.5, 2.3) },
+  storm: { cloud: CLOUD_HIGH, bolt: 'M25.5 31l-7 9h5l-2 7 8.5-10h-5.2l2.6-6Z' },
 }
 
-function Cloud({ x = 0, y = 0, s = 1, fill = CLOUD }) {
+export function WeatherIcon({ kind, size = 48, className }: { kind: Kind; size?: number; className?: string }) {
+  const a = ART[kind] ?? ART.cloudy
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill={fill}>
-      <circle cx="17" cy="27" r="8" />
-      <circle cx="25" cy="22" r="10" />
-      <circle cx="33" cy="27" r="8" />
-      <rect x="13" y="26" width="24" height="9" rx="4.5" />
-    </g>
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className={className}>
+      {a.rays && <path className="wx-r" d={a.rays} />}
+      {a.sun && <path className="wx-s" d={a.sun} />}
+      {a.moon && <path className="wx-m" d={a.moon} />}
+      {a.cloud && <path className="wx-c" d={a.cloud} />}
+      {a.mist && <path className="wx-f" d={a.mist} />}
+      {a.drops && <path className="wx-d" d={a.drops} />}
+      {a.snow && <path className="wx-c" d={a.snow} />}
+      {a.bolt && <path className="wx-s" d={a.bolt} />}
+    </svg>
   )
-}
-
-function Moon({ cx = 17, cy = 17, r = 9 }) {
-  const id = useId()
-  return (
-    <g>
-      <mask id={id}><rect width="48" height="48" fill="white" /><circle cx={cx + 5} cy={cy - 3} r={r} fill="black" /></mask>
-      <circle cx={cx} cy={cy} r={r} fill={MOON} mask={`url(#${id})`} />
-    </g>
-  )
-}
-
-export function WeatherIcon({ kind, size = 48 }: { kind: Kind; size?: number }) {
-  let content
-  switch (kind) {
-    case 'sun': content = <Sun />; break
-    case 'moon': content = <Moon cx={24} cy={24} r={11} />; break
-    case 'pcloudy': content = <><Sun cx={18} cy={18} r={7} /><Cloud x={4} y={6} s={0.95} /></>; break
-    case 'pcloudy-night': content = <><Moon cx={17} cy={16} r={8} /><Cloud x={4} y={6} s={0.95} /></>; break
-    case 'cloudy': content = <><Cloud x={-4} y={-4} s={0.8} fill={CLOUD_DARK} /><Cloud x={3} y={5} s={0.95} /></>; break
-    case 'fog': content = <><Cloud x={0} y={-2} fill={CLOUD_DARK} />{[36, 41].map((y) => <line key={y} x1="10" y1={y} x2="38" y2={y} stroke={CLOUD} strokeWidth={2.5} strokeLinecap="round" />)}</>; break
-    case 'rain':
-    case 'storm':
-      content = (
-        <>
-          <Cloud x={0} y={-4} fill={CLOUD_DARK} />
-          {kind === 'storm'
-            ? <polygon points="25,32 19,42 24,42 21,48 30,37 25,37 28,32" fill={SUN} />
-            : [17, 24, 31].map((x) => <line key={x} x1={x} y1={35} x2={x - 3} y2={43} stroke={RAIN} strokeWidth={2.5} strokeLinecap="round" />)}
-        </>
-      ); break
-    case 'snow':
-      content = <><Cloud x={0} y={-4} fill={CLOUD_DARK} />{[17, 24, 31].map((x) => <circle key={x} cx={x} cy={39} r={2} fill={CLOUD} />)}</>; break
-  }
-  return <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>{content}</svg>
 }
