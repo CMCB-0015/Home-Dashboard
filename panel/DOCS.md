@@ -253,7 +253,8 @@ calendars Google reports. To undo: Google Account → Security → Third-party a
 The tile shows the sky as it is: the sun rides an arc from sunrise to sunset (the moon rides it at night), with
 clouds, rain, fog or stars, and the next six days underneath. **Tap it anywhere for the weather window**, or tap
 a day to open it on that day: hour by hour, seven days as low-to-high bars, and humidity, dew point, air quality,
-wind, gusts and UV (tap one to see it hour by hour), plus **Radar** or **Tides**.
+wind, gusts and UV (tap one to see it hour by hour), plus **Radar** or **Tides**. On Tides the week turns into the next seven days of tides
+(highest high and lowest low, with their times; orange is below 0 ft); tap a day for all of its highs and lows.
 
 Data: Open-Meteo, every 10 minutes; if Open-Meteo doesn't answer, the National Weather Service
 (api.weather.gov) takes over automatically and Open-Meteo is tried again at every refresh. Settings → Weather

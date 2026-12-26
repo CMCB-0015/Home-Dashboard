@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0
+- **Lights: your own lamps on the wall.** The sconces are your black patio lanterns with the Edison bulb, the overhead is two recessed cans in a soffit, and the bedside lamp is your scalloped linen one on an oak top
+- When the two bedroom cans are set separately, each shows its own light: left is Window, right is Dresser
+- **Weather window: the week of tides is back.** Tap **Tides** and the week turns into the next seven days of tides: each day's curve with its highest high and lowest low, and when. Lows below 0 ft are orange. Tap a day for all of its highs and lows, now midnight to midnight (it was 6 AM to 11 PM)
+- **Tesla:** a redrawn car. The whole front shows, and when it isn't plugged in the charge port is closed with no handle in it
+- **Phones:** Indoor and All moved to the row under the lamps, so they don't cover the cans; the week of tides sits under the day's picture
+- Settings footer and System info show 2.1.0
+
 ## 2.0.0
 **A new look for all of Panel.** Every tile is now a picture of what it's doing, with far fewer words and no outlines. Every quick tap is still one tap.
 
