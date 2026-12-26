@@ -59,7 +59,7 @@ function parkedStatus(t: Tesla, waking: boolean, doing: string | null): Status {
   return { icon: <Lock {...ICON} />, text: t.locked ? 'Locked' : t.online ? 'Parked' : 'Asleep', more: [where, inside].filter(Boolean).join(', ') || undefined, color: 'var(--dim)' }
 }
 
-const FLOW = 'M403 203 C397 262 392 318 372 344 C352 366 300 378 180 398 S20 432 -130 456' // from the car's port to the wall
+const FLOW = 'M447 178 C446 226 442 282 428 318 C414 346 360 362 230 378 S40 414 -130 444' // from the handle in the car's port to the wall
 
 /** `onPage`: on the Tesla page the big map sits beside it, so the car itself stays in the picture */
 export function CarTile({ onPage = false }: { onPage?: boolean }) {
@@ -154,10 +154,10 @@ export function CarTile({ onPage = false }: { onPage?: boolean }) {
             <div className="stage" />
             <div className={t.speedMph === 0 ? 'road still' : 'road'} aria-hidden>
               <div className="rdm"><div className="lanes"><div className="ln" style={{ left: 0 }} /><div className="ln d" style={{ left: 118 }} /><div className="ln d" style={{ left: 238 }} /><div className="ln" style={{ left: 357 }} /></div></div>
-              <svg viewBox="0 0 580 370" width="580" height="370" className="under"><defs><filter id="car-dsh" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="14" /></filter></defs><polygon points="250,350 530,236 317,182 40,296" className="cshadow" opacity=".62" filter="url(#car-dsh)" /></svg>
+                            <svg viewBox="0 0 580 370" width="580" height="370" className="under"><defs><filter id="car-dsh" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7" /></filter></defs><ellipse cx="290" cy="319" rx="262" ry="11" className="cshadow" opacity=".55" filter="url(#car-dsh)" /></svg>
               <img className="body" src={PICS.carDriving} alt="" />
-              <div className="rim" style={{ transform: 'matrix(0.41266,0.08771,-0.12994,0.61134,236.391,245.249)' }}><img src={PICS.rimFront} alt="" /></div>
-              <div className="rim" style={{ transform: 'matrix(0.36298,0.07715,-0.11939,0.56167,503.794,143.625)' }}><img src={PICS.rimRear} alt="" /></div>
+              <div className="rim" style={{ transform: 'matrix(0.5553,0,0,0.5553,72.8,244.8)' }}><img src={PICS.rimFront} alt="" /></div>
+              <div className="rim" style={{ transform: 'matrix(0.5553,0,0,0.5553,425.7,244.8)' }}><img src={PICS.rimRear} alt="" /></div>
             </div>
           </>
         )}
@@ -192,11 +192,12 @@ export function CarTile({ onPage = false }: { onPage?: boolean }) {
     <section className={`tile t-car${charging ? ' chg' : plugged ? ' plug' : ''}`} aria-label="Tesla">
       <div className="stage" />
       <div className="wash" />
-      <div className="car">
-        <svg viewBox="0 0 670 445" aria-hidden="true"><defs><filter id="car-sh" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="13" /></filter></defs><polygon points="20,222 200,300 322,356 430,350 690,300 690,230 300,180" className="cshadow" opacity=".62" filter="url(#car-sh)" /></svg>
+      {/* Parked: Tesla's front view, like the Tesla app. Plugged in or charging: the rear view, to show the port and cable */}
+      <div className={charging || plugged ? 'car rear' : 'car front'}>
+        
         {/* Plugged in or charging: the handle is in and the port open. Otherwise the port is closed */}
         <img src={charging || plugged ? PICS.carPlug : PICS.car} alt={`${HOME.tesla.name}, ${st.text}`} />
-        {(charging || plugged) && <svg viewBox="0 0 670 445" aria-hidden="true"><path className="cable" d={FLOW} /><path className="puls b" pathLength={100} d={FLOW} /><path className="puls" pathLength={100} d={FLOW} /></svg>}
+        {(charging || plugged) && <svg viewBox="0 0 670 445" aria-hidden="true"><path className="cable" d={FLOW} /><path className="puls b" pathLength={100} d={FLOW} /><path className="puls" pathLength={100} d={FLOW} /><path className="plug" d="M455 158 L448 177" /><path className="plugtip" d="M456 156 L454 161" /></svg>}
         {!onPage && <button type="button" className="carpic" aria-label="Open the Tesla page" onClick={openPage} />}
         {spot('frunk', t.frunkOpen === true, tapFrunk)}
         {spot('trunk', t.trunkOpen === true, tapTrunk)}

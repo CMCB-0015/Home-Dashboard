@@ -165,9 +165,9 @@ html.light .maphome{background:#15212b;color:#fff;box-shadow:0 4px 14px rgba(52,
 .A .trip .rb:not(.on){background:rgba(21,32,41,.82)}html.light .A .trip .rb:not(.on){background:rgba(255,255,255,.90)}
 .A .trip .dim{color:#b9cad6}html.light .A .trip .dim{color:#38505f}
 .A .trip{--go:#8cc4ff}html.light .A .trip{--go:#114c9c}
-.A .road{position:absolute;left:146px;top:72px;width:580px;height:370px;transform:scale(.785);transform-origin:0 0}
-.A .rdm{position:absolute;left:-260px;right:-200px;top:-140px;bottom:-90px;overflow:clip;-webkit-mask-image:linear-gradient(118deg,transparent 24%,#000 47%);mask-image:linear-gradient(118deg,transparent 24%,#000 47%)}
-.A .lanes{position:absolute;left:260px;top:140px;width:360px;height:828px;transform:matrix3d(4.11316,1.02829,0,0,4.15965,-1.21217,0,0.00115997,0,0,1,0,-1563.76,518.469,0,1);transform-origin:0 0;background:linear-gradient(180deg,transparent 2%,rgba(150,180,205,.10) 26%,rgba(150,180,205,.10) 70%,transparent 96%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 28%,#000 70%,transparent 96%);mask-image:linear-gradient(180deg,transparent 0%,#000 28%,#000 70%,transparent 96%)}
+.A .road{position:absolute;left:118px;top:72px;width:580px;height:370px;transform:scale(.785);transform-origin:0 0}
+.A .rdm{position:absolute;left:-260px;right:-200px;top:-140px;bottom:-90px;overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent 14%,#000 34%,#000 80%,transparent 96%);mask-image:linear-gradient(90deg,transparent 14%,#000 34%,#000 80%,transparent 96%)}
+.A .lanes{position:absolute;left:260px;top:140px;width:360px;height:828px;transform:matrix3d(-0.139241,0.120816,0,-0.000421941,1.61836,0,0,0,0,0,1,0,-340,272,0,1);transform-origin:0 0;background:linear-gradient(180deg,transparent 2%,rgba(150,180,205,.10) 26%,rgba(150,180,205,.10) 70%,transparent 96%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 28%,#000 70%,transparent 96%);mask-image:linear-gradient(180deg,transparent 0%,#000 28%,#000 70%,transparent 96%)}
 html.light .A .lanes{background:rgba(70,100,125,.20)}
 .A .ln{position:absolute;top:0;bottom:0;width:3px;background:#5b6c7a}html.light .A .ln{background:#fff}
 .A .ln.d{width:4px;background:repeating-linear-gradient(180deg,#a9b9c6 0 60px,transparent 60px 150px);animation:A-lane 1.56s linear infinite}html.light .A .ln.d{background:repeating-linear-gradient(180deg,#fff 0 60px,transparent 60px 150px)}
@@ -176,7 +176,9 @@ html.light .A .lanes{background:rgba(70,100,125,.20)}
 .A .carbtns{position:absolute;right:22px;top:20px;display:flex;gap:8px;z-index:3}
 .A .car.off{opacity:.35}.A .carpic{position:absolute;inset:0;border-radius:32px}
 .A .cshadow{fill:#000}html.light .A .cshadow{fill:#5d7488}
-.A .spot.frunk{left:11.5%;top:21.5%}.A .spot.trunk{left:82%;top:36%}.A .openp.frunk{left:13%;top:21%}.A .openp.trunk{left:78%;top:36%}
+.A .spot.frunk{left:10.5%;top:37%}.A .spot.trunk{left:85.5%;top:31.5%}.A .openp.frunk{left:12%;top:36%}.A .openp.trunk{left:81%;top:31%}
+/* Parked shows the front view: the frunk is on the hood, the trunk by the rear window */
+.A .car.front .spot.frunk{left:19.4%;top:38%}.A .car.front .spot.trunk{left:91.8%;top:31.5%}.A .car.front .openp.frunk{left:21%;top:37%}.A .car.front .openp.trunk{left:86%;top:31%}
 .A .openp.wait{background:var(--ink) !important;color:var(--onink) !important}
 .A .carstate{position:absolute;left:26px;top:314px;z-index:3;pointer-events:none}
 .A .carfoot{position:absolute;left:26px;bottom:26px;z-index:2;pointer-events:none}
@@ -524,3 +526,7 @@ html.light .A .vt i{opacity:.50}
 html.resting .px *, html.resting .px *::before, html.resting .px *::after { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) { .px *, .px *::before, .px *::after { animation: none !important; transition: none !important; } }
+
+/* Plug handle drawn at the charge port (Tesla's pictures show the port closed) */
+.A .car svg .plug{fill:none;stroke:#8f99a3;stroke-width:9;stroke-linecap:round}.A .car svg .plugtip{fill:none;stroke:#2b3238;stroke-width:7;stroke-linecap:round}
+html.light .A .car svg .plug{stroke:#9aa3ab}
