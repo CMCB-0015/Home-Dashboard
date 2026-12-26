@@ -13,14 +13,19 @@ import { Go } from './bits'
 // Lights on the Home page: the four quick lights drawn on a wall, each one glowing in its
 // own color and brightness. Tap a light = on or off, press and hold = its panel.
 
-/** The four lamps in the picture, left to right, and the quick light each one stands for (by name) */
+/**
+ * The four lamps in the picture, left to right, and the quick light each one stands for (by name).
+ * Each has a light layer. The overhead has two, one per can (window, dresser), so cans that are
+ * set separately each show their own light.
+ */
 const LAMPS = [
-  { glow: PICS.glowStrings, name: 'Patio strings', is: /string/i },
-  { glow: PICS.glowSconces, name: 'Patio sconces', is: /sconce/i },
-  { glow: PICS.glowOverhead, name: 'Overhead', is: /overhead/i },
-  { glow: PICS.glowBedside, name: 'Bedside', is: /bedside/i },
+  { glows: [PICS.glowStrings], name: 'Patio strings', is: /string/i },
+  { glows: [PICS.glowSconces], name: 'Patio sconces', is: /sconce/i },
+  { glows: [PICS.glowCanLeft, PICS.glowCanRight], name: 'Overhead', is: /overhead/i },
+  { glows: [PICS.glowBedside], name: 'Bedside', is: /bedside/i },
 ]
-interface Lamp { q: QuickLight; name: string; glow: string; light?: Light; on: boolean; pct: number; color: string }
+interface Glow { src: string; on: boolean; pct: number; color: string }
+interface Lamp { q: QuickLight; name: string; glows: Glow[]; light?: Light; on: boolean; pct: number }
 
 /** The bulb itself is nearly white, tinted with the light's color */
 const hot = (hex: string) => rgbToHex(hexToRgb(hex).map((n) => n * 0.34 + 255 * 0.66) as [number, number, number])
@@ -40,11 +45,18 @@ export function LightsTile() {
     if (!q) return []
     const light = q.lightId ? data.lights.find((x) => x.id === q.lightId) : undefined
     // The bedroom overhead counts as on when either of its two cans is on
-    const cansOn = light && cans && light.id === cans.groupId ? data.lights.filter((x) => (x.id === cans.windowId || x.id === cans.dresserId) && x.on) : []
+    const pair = light && cans && light.id === cans.groupId ? [cans.windowId, cans.dresserId].flatMap((id) => data.lights.find((x) => x.id === id) ?? []) : []
+    const cansOn = pair.filter((x) => x.on)
     const on = !!light && (light.on || cansOn.length > 0)
     const pct = cansOn.length ? Math.round(cansOn.reduce((t, m) => t + m.brightnessPct, 0) / cansOn.length) : light?.brightnessPct ?? 0
-    return [{ q, name: l.is.test(q.label) ? l.name : q.label, glow: l.glow, light, on, pct, color: (on && (blend(cansOn.length ? cansOn : [light!]) ?? light?.color)) || WARM_WHITE }]
+    const glows = l.glows.map((src, k): Glow => {
+      const own = l.glows.length === pair.length && cansOn.length ? pair[k] : undefined
+      return { src, on: own ? own.on : on, pct: own ? own.brightnessPct : pct, color: (on && (blend(own ? [own] : cansOn.length ? cansOn : [light!]) ?? light?.color)) || WARM_WHITE }
+    })
+    return [{ q, name: l.is.test(q.label) ? l.name : q.label, glows, light, on, pct }]
   })
+
+  const glows = lamps.flatMap((l) => l.glows)
 
   // Each button says how many lights it would turn off. "Indoor" is everything but the timer
   // lights, patio included; neither button ever touches the landscape outlets.
@@ -55,7 +67,7 @@ export function LightsTile() {
   return (
     <section className="tile t-lights" aria-label="Lights">
       <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
-        {lamps.map((l, i) => (
+        {glows.map((l, i) => (
           <g key={i}>
             <filter id={`${id}-${i}`} colorInterpolationFilters="sRGB" x="0" y="0" width="1" height="1"><feFlood floodColor={l.color} /><feComposite in2="SourceAlpha" operator="in" /></filter>
             <filter id={`${id}-${i}c`} colorInterpolationFilters="sRGB" x="0" y="0" width="1" height="1"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="gamma" amplitude="1" exponent="3.2" offset="0" /></feComponentTransfer><feFlood floodColor={hot(l.color)} /><feComposite in2="a" operator="in" /></filter>
@@ -64,11 +76,11 @@ export function LightsTile() {
       </svg>
       <div className="wallbox" aria-hidden="true">
         <img className="wall ondark" src={PICS.wallDark} alt="" /><img className="wall onlight" src={PICS.wallLight} alt="" />
-        {lamps.map((l, i) => {
+        {glows.map((l, i) => {
           const lit = l.on ? 0.3 + (0.7 * l.pct) / 100 : 0
           return [
-            <img key={`${i}g`} className="gl" src={l.glow} alt="" style={{ filter: `url(#${id}-${i})`, opacity: lit }} />,
-            <img key={`${i}c`} className="gl core" src={l.glow} alt="" style={{ filter: `url(#${id}-${i}c)`, opacity: lit }} />,
+            <img key={`${i}g`} className="gl" src={l.src} alt="" style={{ filter: `url(#${id}-${i})`, opacity: lit }} />,
+            <img key={`${i}c`} className="gl core" src={l.src} alt="" style={{ filter: `url(#${id}-${i}c)`, opacity: lit }} />,
           ]
         })}
       </div>

@@ -295,6 +295,8 @@ html.light .A .fade{background:linear-gradient(180deg,rgba(233,240,245,0),rgba(2
 html.light .A .off-btn{background:rgba(255,255,255,.72) !important}
 .A .off-btn.none,.A .off-btn.none:disabled{opacity:.45}
 .A .off-btn.flash{background:var(--ink) !important;color:var(--onink) !important;opacity:1}
+/* the wall behind the title changes with the lights, so its arrow takes the title's color */
+.A .t-lights .go svg{color:inherit;opacity:.62}
 .A .wallbox{position:absolute;inset:0;isolation:isolate}.A .wall{transition:opacity 1s}
 .A .ondark{opacity:1}.A .onlight{opacity:0}html.light .A .ondark{opacity:0}html.light .A .onlight{opacity:1}
 .A .off-btn.bed{position:absolute;left:160px;top:18px;z-index:3}.A .offs{position:absolute;right:20px;top:18px;display:flex;gap:8px;z-index:3}
@@ -483,7 +485,10 @@ html.light .A .vt i{opacity:.50}
 .phone .tile.t-lights { height: auto; padding-bottom: 74px; } .phone .wallbox { position: relative; inset: auto; width: 100%; aspect-ratio: 592 / 340; } .phone .fade { display: none; }
 .phone .wallbox::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: linear-gradient(180deg, transparent, #171f27); } html.light .phone .wallbox::after { background: linear-gradient(180deg, rgba(233, 240, 245, 0), #e9f0f5); }
 .phone .lamps { top: 60px; bottom: 70px; } .phone .t-lights .wallbox { margin-bottom: 64px; } .phone .lampb { text-align: center; padding-bottom: 0 !important; } .phone .lampb b { line-height: 1.15; min-height: 2.3em; display: flex; align-items: flex-end; }
-.phone .off-btn.bed { left: 18px; top: auto; bottom: 16px; }
+.phone .off-btn.bed { left: 14px; top: auto; bottom: 16px; }
+/* the three buttons share one row under the names, so nothing covers the cans in the soffit */
+.phone .offs { top: auto; bottom: 16px; right: 14px; gap: 6px; } .phone .t-lights .off-btn { padding: 0 12px 0 10px !important; gap: 6px; font-size: 16px; }
+@media (max-width: 380px) { .phone .fd .hl { font-size: 15px; } .phone .t-lights .off-btn { padding: 0 10px 0 8px !important; gap: 4px; font-size: 15px; } }
 .phone .tile.t-vac { height: 340px; }
 .phone .tile.t-irr { height: 340px; } .phone .lawn { left: auto; right: -21px; } .phone .qrun { padding: 0 11px !important; } .phone .qruns { left: 14px; right: 14px; }
 /* the cameras side by side, the buttons under them */

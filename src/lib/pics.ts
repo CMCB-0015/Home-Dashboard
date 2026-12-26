@@ -11,7 +11,8 @@ import wallDark from '../assets/look/wall-dark.webp'
 import wallLight from '../assets/look/wall-light.webp'
 import glowStrings from '../assets/look/glow-strings.webp'
 import glowSconces from '../assets/look/glow-sconces.webp'
-import glowOverhead from '../assets/look/glow-overhead.webp'
+import glowCanLeft from '../assets/look/glow-can-left.webp'
+import glowCanRight from '../assets/look/glow-can-right.webp'
 import glowBedside from '../assets/look/glow-bedside.webp'
 import lawnDay from '../assets/look/lawn-day.webp'
 import lawnNight from '../assets/look/lawn-night.webp'
@@ -20,5 +21,5 @@ import cumulus2 from '../assets/look/cumulus2.webp'
 
 export const PICS = {
   car, carPlug, carDriving, carMark, rimFront, rimRear, dock, wallDark, wallLight,
-  glowStrings, glowSconces, glowOverhead, glowBedside, lawnDay, lawnNight, cumulus1, cumulus2,
+  glowStrings, glowSconces, glowCanLeft, glowCanRight, glowBedside, lawnDay, lawnNight, cumulus1, cumulus2,
 }
