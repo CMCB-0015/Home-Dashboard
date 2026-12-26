@@ -1,6 +1,7 @@
 // The pictures of the Home page (src/assets/look). Imported, not linked, so each gets
 // its own file name per version and the tablet keeps them instead of asking again.
 import car from '../assets/look/car.webp'
+import carPlug from '../assets/look/car-plug.webp'
 import carDriving from '../assets/look/car-driving.webp'
 import carMark from '../assets/look/car-mark.webp'
 import rimFront from '../assets/look/rim-front.webp'
@@ -18,6 +19,6 @@ import cumulus1 from '../assets/look/cumulus1.webp'
 import cumulus2 from '../assets/look/cumulus2.webp'
 
 export const PICS = {
-  car, carDriving, carMark, rimFront, rimRear, dock, wallDark, wallLight,
+  car, carPlug, carDriving, carMark, rimFront, rimRear, dock, wallDark, wallLight,
   glowStrings, glowSconces, glowOverhead, glowBedside, lawnDay, lawnNight, cumulus1, cumulus2,
 }

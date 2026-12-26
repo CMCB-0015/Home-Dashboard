@@ -136,7 +136,7 @@ html.light .A .tile{background:linear-gradient(180deg,#fbfdfe,#e9f0f5);box-shado
 html.light .A .stage{background:radial-gradient(60% 40% at 62% 82%,#cfdbe4 0%,transparent 100%)}
 .A .t-car.chg .wash{opacity:1;background:radial-gradient(70% 60% at 0% 100%,rgba(84,216,144,.34),transparent 75%)}
 .A .t-car.plug .wash{opacity:1;background:radial-gradient(60% 50% at 0% 100%,rgba(98,168,255,.26),transparent 75%)}
-.A .car{position:absolute;left:112px;top:88px;width:500px;height:332px}
+.A .car{position:absolute;left:100px;top:94px;width:484px;height:321px}
 .A .car img{position:absolute;inset:0;width:100%;height:100%}
 .A .car svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .A .big{font:600 76px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.05em}
@@ -473,7 +473,7 @@ html.light .A .vt i{opacity:.50}
 .phone .wideonly { display: none; }
 /* the car: its buttons along the bottom, in thumb reach */
 .phone .tile.t-car { height: 468px; } .phone .carbtns { left: 18px; right: 18px; top: auto; bottom: 18px; justify-content: space-between; } .phone .carbtns .rb { width: 64px; height: 64px; }
-.phone .car { left: auto; right: -14px; top: 142px; transform: scale(.72); transform-origin: 100% 0; } .phone .spot { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
+.phone .car { left: auto; right: -2px; top: 142px; transform: scale(.72); transform-origin: 100% 0; } .phone .spot { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
 .phone .carstate { left: auto; right: 22px; top: 80px; text-align: right; } .phone .carstate .l1 { font-size: 17px; justify-content: flex-end; } .phone .carfoot { left: 24px; bottom: 104px; } .phone .road { left: auto; right: -96px; top: 104px; transform: scale(.66); transform-origin: 100% 0; }
 .phone .under1 { max-width: 220px; }
 .phone .tile.t-clim { height: 412px; } .phone .fx.air { left: 0; margin-left: 0; width: 100%; } .phone .t-clim .dial { left: 50%; margin-left: -128.5px; }

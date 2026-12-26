@@ -194,7 +194,8 @@ export function CarTile({ onPage = false }: { onPage?: boolean }) {
       <div className="wash" />
       <div className="car">
         <svg viewBox="0 0 670 445" aria-hidden="true"><defs><filter id="car-sh" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="13" /></filter></defs><polygon points="20,222 200,300 322,356 430,350 690,300 690,230 300,180" className="cshadow" opacity=".62" filter="url(#car-sh)" /></svg>
-        <img src={PICS.car} alt={`${HOME.tesla.name}, ${st.text}`} />
+        {/* Plugged in or charging: the handle is in and the port open. Otherwise the port is closed */}
+        <img src={charging || plugged ? PICS.carPlug : PICS.car} alt={`${HOME.tesla.name}, ${st.text}`} />
         {(charging || plugged) && <svg viewBox="0 0 670 445" aria-hidden="true"><path className="cable" d={FLOW} /><path className="puls b" pathLength={100} d={FLOW} /><path className="puls" pathLength={100} d={FLOW} /></svg>}
         {!onPage && <button type="button" className="carpic" aria-label="Open the Tesla page" onClick={openPage} />}
         {spot('frunk', t.frunkOpen === true, tapFrunk)}
