@@ -3,7 +3,7 @@ import type { TideEvent } from '../types'
 export interface Tide { t: number; ft: number; high: boolean }
 
 export const toTides = (events: TideEvent[]): Tide[] =>
-  events.map((e) => ({ t: Date.parse(e.time), ft: e.ft, high: e.high })).sort((a, b) => a.t - b.t)
+  events.map((e) => ({ t: Date.parse(e.time), ft: e.ft, high: e.high })).filter((e) => Number.isFinite(e.t) && Number.isFinite(e.ft)).sort((a, b) => a.t - b.t)
 
 /**
  * Height at a moment, between the high and low around it. A half cosine from

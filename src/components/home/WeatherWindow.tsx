@@ -3,8 +3,8 @@ import { Sunrise, Sunset, X } from 'lucide-react'
 import { useHome } from '../../lib/useHome'
 import { isTonight, skyNow, tonightSky } from '../../lib/sky'
 import { useDark } from '../../lib/theme'
-import { dayStart, nextTide, tideAt, tideText, toTides } from '../../lib/tides'
-import type { Tides, Weather, WeatherHour } from '../../types'
+import { dayStart, nextTide, tideAt, tideText, toTides, type Tide } from '../../lib/tides'
+import type { Weather, WeatherHour } from '../../types'
 import { WeatherIcon } from '../WeatherIcon'
 import { RadarFull, RadarMini } from '../weather/RadarView'
 import { useBoard } from './board'
@@ -13,7 +13,7 @@ import { localDay, useMinute } from './WeatherTile'
 
 // The weather window: one day at a time under its own sky, hour by hour, with the week,
 // the day's numbers (tap one and the hours show it instead of the temperature), the live
-// rain radar and the tides.
+// rain radar and the tides. On Tides the week turns into the week's tides.
 
 const HOUR = 3_600_000
 const hourLabel = (t: number) => { const h = new Date(t).getHours(); return `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` }
@@ -61,6 +61,7 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
   const [fact, setFact] = useState<string | null>(null)
   const [full, setFull] = useState(false)
   const strip = useRef<HTMLDivElement>(null)
+  const sea = useMemo(() => toTides(data?.tides?.events ?? []), [data?.tides])
   useEffect(() => { strip.current?.scrollTo({ left: 0 }) }, [picked])
 
   const w = data?.weather
@@ -78,6 +79,10 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
   const facts = factsOf(w, day)
   const chosen = facts.find((x) => x.name === fact) ?? null
   const wet = hours.some((h) => h.rainChancePct >= 10)
+
+  // The tides follow the same days as the weather. Until NOAA has sent them the week keeps its weather
+  const days = w.daily.slice(0, 7).map((x) => localDay(x.date).getTime())
+  const tidal = tab === 'tides' && days.some((t) => tideAt(sea, t + 12 * HOUR) !== null)
 
   const lo = Math.min(...w.daily.map((x) => x.lowF)), hi = Math.max(...w.daily.map((x) => x.highF)), span = Math.max(1, hi - lo)
   const rise = d.sunrise ? Date.parse(d.sunrise) : null, set = d.sunset ? Date.parse(d.sunset) : null
@@ -126,7 +131,7 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
           </div>
         </div>
 
-        <div className="wweek" role="group" aria-label="The week">
+        {fit && tidal ? <TideWeek all={sea} now={now} days={days} day={day} onDay={setDay} /> : <div className="wweek" role="group" aria-label="The week">
           {w.daily.slice(0, 7).map((x, i) => {
             const dt = localDay(x.date)
             return (
@@ -141,7 +146,7 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
               </button>
             )
           })}
-        </div>
+        </div>}
 
         <div className="wfacts">
           {facts.map((x) => {
@@ -157,12 +162,13 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
         <div className="panel2">
           {tab === 'radar'
             ? <RadarMini lat={w.lat ?? 33.427} lon={w.lon ?? -117.612} mapsKey={data.mapsKey ?? null} paused={full} onOpen={() => setFull(true)} />
-            : <TidePanel tides={data.tides} now={now} day={day} />}
+            : <TidePanel all={sea} now={now} t0={date.getTime()} />}
           <div className="segs" role="tablist" aria-label="Radar or tides">
             <button type="button" role="tab" aria-selected={tab === 'radar'} className={tab === 'radar' ? 'seg on' : 'seg'} onClick={() => setTab('radar')}>Radar</button>
             <button type="button" role="tab" aria-selected={tab === 'tides'} className={tab === 'tides' ? 'seg on' : 'seg'} onClick={() => setTab('tides')}>Tides</button>
           </div>
         </div>
+        {!fit && tidal && <TideWeek all={sea} now={now} days={days} day={day} onDay={setDay} />}
         {!fit && <div style={{ height: 24 }} />}
       </div>
       {full && <RadarFull lat={w.lat ?? 33.427} lon={w.lon ?? -117.612} mapsKey={data.mapsKey ?? null} place={w.location} onClose={() => setFull(false)} />}
@@ -170,35 +176,81 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
   )
 }
 
-/** The day's tide from 6 AM to 11 PM, with its highs and lows and where it is now (NOAA) */
-function TidePanel({ tides, now, day }: { tides: Tides | null | undefined; now: number; day: number }) {
-  const all = useMemo(() => (tides ? toTides(tides.events) : []), [tides])
-  const W = 482, H = 224, t0 = dayStart(now, day) + 6 * HOUR, t1 = t0 + 17 * HOUR
-  const X = (t: number) => ((t - t0) / (t1 - t0)) * W
-  // The same scale all week, so days compare at a glance
-  const week = all.filter((e) => e.t > now - 24 * HOUR && e.t < now + 8 * 24 * HOUR).map((e) => e.ft)
-  const lo = Math.min(0, ...week), hi = Math.max(5.5, ...week), Y = (ft: number) => 206 - ((ft - lo) / (hi - lo)) * 70
-  const pts: string[] = []
-  for (let i = 0; i <= 80; i++) { const x = (i * W) / 80, h = tideAt(all, t0 + (x / W) * (t1 - t0)); if (h !== null) pts.push(`${x.toFixed(1)} ${Y(h).toFixed(1)}`) }
-  if (pts.length < 40) return <div className="tide"><div className="tidenote"><b>No tides for this day</b><span className="dim">They come from NOAA and show up by themselves</span></div></div>
-  const h = tideAt(all, now), next = nextTide(all, now), isNow = day === 0 && now >= t0 && now <= t1 && h !== null
-  let lastEnd = -99
-  const marks = all.filter((e) => e.t > t0 && e.t < t1).flatMap((e) => {
-    const x = X(e.t), at = x < 70 ? 20 : x > W - 70 ? W - 20 : x, left = at === 20 ? 20 : at === W - 20 ? W - 120 : at - 50
-    if (left < lastEnd + 8) return []
-    lastEnd = left + 100
-    return [{ e, at, side: at === 20 ? 'left' : at === W - 20 ? 'right' : 'center' }] as const
-  })
+/** One scale for the whole week, so days compare at a glance: 0 at the lowest water, 1 at the highest */
+function weekScale(all: Tide[], now: number) {
+  const ft = all.filter((e) => e.t > now - 24 * HOUR && e.t < now + 8 * 24 * HOUR).map((e) => e.ft)
+  const lo = Math.min(0, ...ft), hi = Math.max(5.5, ...ft)
+  return (h: number) => (h - lo) / (hi - lo)
+}
+
+/** The tide's line between two moments in a W wide picture, and the beach it uncovers below the 0 ft mark */
+function tideCurve(all: Tide[], t0: number, t1: number, W: number, Y: (ft: number) => number, steps: number) {
+  const line: string[] = [], bare: string[] = []
+  for (let i = 0; i <= steps; i++) {
+    const h = tideAt(all, t0 + (i / steps) * (t1 - t0)), x = ((i / steps) * W).toFixed(1)
+    if (h !== null) { line.push(`${x} ${Y(h).toFixed(1)}`); bare.push(`${x} ${Y(Math.min(h, 0)).toFixed(1)}`) }
+  }
+  return line.length > steps / 2 ? { line: `M${line.join('L')}`, bare: `M0 ${Y(0).toFixed(1)}L${bare.join('L')}L${W} ${Y(0).toFixed(1)}Z` } : null
+}
+
+/** The next seven days of tides: each day's curve with its highest high and lowest low. Tap a day to open it (NOAA) */
+function TideWeek({ all, now, days, day, onDay }: { all: Tide[]; now: number; days: number[]; day: number; onDay: (d: number) => void }) {
+  const W = 200, H = 44, scale = weekScale(all, now), Y = (ft: number) => 40 - scale(ft) * 36
   return (
-    <div className="tide" role="img" aria-label={`Tides. ${all.filter((e) => e.t > t0 && e.t < t1).map((e) => `${e.high ? 'High' : 'Low'} ${tideText(e)} at ${clockAt(e.t)}`).join(', ')}`}>
+    <div className="wweek tides" role="group" aria-label="The week’s tides">
+      {days.map((t0, i) => {
+        const t1 = dayStart(t0, 1), today = now >= t0 && now < t1, own = all.filter((e) => e.t >= t0 && e.t < t1)
+        const high = own.filter((e) => e.high).sort((a, b) => b.ft - a.ft)[0], low = own.filter((e) => !e.high).sort((a, b) => a.ft - b.ft)[0]
+        const curve = tideCurve(all, t0, t1, W, Y, 48), h = today ? tideAt(all, now) : null
+        const name = today ? 'Today' : new Date(t0).toLocaleDateString('en-US', { weekday: 'long' })
+        return (
+          <button key={t0} type="button" className={i === day ? 'wday on' : 'wday'} aria-pressed={i === day} onClick={() => onDay(i)}
+            aria-label={`${name}: ${[high, low].flatMap((e) => (e ? `${e.high ? 'high' : 'low'} ${tideText(e)} at ${clockAt(e.t)}` : [])).join(', ') || 'no tides yet'}`}>
+            <span className="n">{name}</span>
+            <span className="tw">
+              {curve && (
+                <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+                  <path d={`${curve.line}L${W} ${H}L0 ${H}Z`} fill="var(--irr)" fillOpacity=".26" /><path d={curve.bare} fill="var(--amber)" fillOpacity=".75" />
+                  <path d={curve.line} fill="none" stroke="var(--irr)" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+              )}
+              {h !== null && <i style={{ left: `${((now - t0) / (t1 - t0)) * 100}%`, top: `${(Y(h) / H) * 100}%` }} />}
+            </span>
+            {[high, low].map((e, k) => (
+              <span key={k} className="tv">{e ? <><b className={!e.high && e.ft < 0 ? 'minus' : undefined}>{e.high ? 'High' : 'Low'} {tideText(e).replace(' ft', '')}<span className="wideonly"> ft</span></b><span>{clockAt(e.t)}</span></> : <b>–</b>}</span>
+            ))}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The day's tide from midnight to midnight, with its highs and lows and where it is now (NOAA) */
+function TidePanel({ all, now, t0 }: { all: Tide[]; now: number; t0: number }) {
+  const W = 482, H = 224, t1 = dayStart(t0, 1), LABEL = 104
+  const X = (t: number) => ((t - t0) / (t1 - t0)) * W, scale = weekScale(all, now), Y = (ft: number) => 206 - scale(ft) * 66
+  const curve = tideCurve(all, t0, t1, W, Y, 96)
+  if (!curve) return <div className="tide"><div className="tidenote"><b>No tides for this day</b><span className="dim">They come from NOAA and show up by themselves</span></div></div>
+  const h = now >= t0 && now < t1 ? tideAt(all, now) : null, next = nextTide(all, now)
+  // A day has three or four; a fifth, right at midnight, belongs to the day beside it
+  const own = all.filter((e) => e.t >= t0 && e.t < t1)
+  while (own.length > 4) own.splice(own[0].t - t0 < t1 - own[own.length - 1].t ? 0 : own.length - 1, 1)
+  // Each label sits over its own high or low, nudged sideways where two would touch
+  const at = own.map((e) => Math.min(W - 12 - LABEL / 2, Math.max(12 + LABEL / 2, X(e.t))))
+  for (let i = 1; i < at.length; i++) at[i] = Math.max(at[i], at[i - 1] + LABEL + 6)
+  for (let i = at.length - 1; i >= 0; i--) at[i] = Math.min(at[i], i === at.length - 1 ? W - 12 - LABEL / 2 : at[i + 1] - LABEL - 6)
+  return (
+    <div className="tide" role="img" aria-label={`Tides. ${own.map((e) => `${e.high ? 'High' : 'Low'} ${tideText(e)} at ${clockAt(e.t)}`).join(', ')}`}>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} preserveAspectRatio="none" aria-hidden="true">
-        <path d={`M${pts.join('L')}L${W} ${H}L0 ${H}Z`} fill="var(--irr)" fillOpacity=".34" /><path d={`M${pts.join('L')}`} fill="none" stroke="var(--irr)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path d={`${curve.line}L${W} ${H}L0 ${H}Z`} fill="var(--irr)" fillOpacity=".34" /><path d={curve.bare} fill="var(--amber)" fillOpacity=".7" />
+        <path d={curve.line} fill="none" stroke="var(--irr)" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
-      {isNow && <div className="tidenow" style={{ left: `${(X(now) / W) * 100}%`, top: `${(Y(h) / H) * 100}%` }} />}
-      {marks.map(({ e, at, side }) => (
-        <div key={e.t} className={`tidemark ${side}`} style={{ left: `${(at / W) * 100}%` }}><div>{clockAt(e.t)}</div><div className="dim" style={!e.high && e.ft < 0 ? { color: 'var(--amber)' } : undefined}>{e.high ? 'High' : 'Low'} {tideText(e)}</div></div>
+      {h !== null && <div className="tidenow" style={{ left: `${(X(now) / W) * 100}%`, top: `${(Y(h) / H) * 100}%` }} />}
+      {own.map((e, i) => (
+        <div key={e.t} className={h !== null && e.t < now ? 'tidemark past' : 'tidemark'} style={{ left: `${(at[i] / W) * 100}%` }}><div className={!e.high && e.ft < 0 ? 'minus' : undefined}><span className="wideonly">{e.high ? 'High' : 'Low'} </span>{tideText(e)}</div><div className="dim">{clockAt(e.t)}</div></div>
       ))}
-      {day === 0 && h !== null && <div className="tideword">Now {h.toFixed(1)} ft, {next?.high ? 'rising' : 'falling'}</div>}
+      <div className="tideword">{h !== null ? `Now ${h > -0.05 ? Math.abs(h).toFixed(1) : `−${(-h).toFixed(1)}`} ft, ${next?.high ? 'rising' : 'falling'}` : new Date(t0).toLocaleDateString('en-US', { weekday: 'long' })}</div>
     </div>
   )
 }
