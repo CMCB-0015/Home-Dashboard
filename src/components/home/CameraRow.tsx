@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { BatteryLow, MoonStar, Telescope, Video, VideoOff, X } from 'lucide-react'
 import { useHome } from '../../lib/useHome'
-import { CameraSheet } from '../cameras/CameraSheet'
 import { MOTION_NOW_MS, motionWhen, useStargazing } from '../cameras/cameraState'
+import { useBoard } from './board'
 import type { Camera, GuardMode } from '../../types'
 
 // The cameras on the Home page: the latest pictures with nothing written on them. A gold ring
 // means someone is there right now. Only a problem says something: off, offline, low battery.
+// Tapping one opens its camera window (2.2.0): the newest motion big, its clip, and the last 14 days.
 
 const isNow = (c: Camera) => !!c.lastMotionAt && Date.now() - Date.parse(c.lastMotionAt) < MOTION_NOW_MS
 
@@ -32,7 +33,7 @@ export function GuardButtons() {
 
 export function CameraRow() {
   const { data } = useHome()
-  const [open, setOpen] = useState<string | null>(null)
+  const { open } = useBoard()
   const [, tick] = useState(0)
   // The gold ring goes out by itself a few minutes after the last motion
   const moving = !!data?.cameras.some(isNow)
@@ -45,8 +46,8 @@ export function CameraRow() {
           const dead = c.off || c.status === 'offline'
           const seen = c.lastMotionAt ? `${c.lastEvent ?? 'Motion'}, ${motionWhen(c.lastMotionAt)}` : 'no motion yet'
           return (
-            <button key={c.id} type="button" className={`cam c${i}${dead ? ' dead' : isNow(c) ? ' move' : ''}`} disabled={c.off} onClick={() => setOpen(c.id)}
-              aria-label={c.off ? `${c.name} camera is off` : `${c.name} camera, ${c.status === 'offline' ? 'offline' : seen}. Open live view`}>
+            <button key={c.id} type="button" className={`cam c${i}${dead ? ' dead' : isNow(c) ? ' move' : ''}`} onClick={() => open({ kind: 'camera', id: c.id })}
+              aria-label={`${c.name} camera, ${c.off ? 'off' : c.status === 'offline' ? 'offline' : seen}. Open its events`}>
               {c.snapshotUrl ? <img src={c.snapshotUrl} alt="" /> : <span className="none"><Video size={34} aria-hidden /></span>}
               {dead && <span className="st">{c.off ? <MoonStar size={26} aria-hidden /> : <VideoOff size={26} aria-hidden />}{c.off ? 'Off' : 'Offline'}</span>}
               {!dead && c.battery !== null && c.battery <= 20 && <span className="low"><BatteryLow size={18} aria-hidden />{c.battery}%</span>}
@@ -56,7 +57,6 @@ export function CameraRow() {
         {!data.cameras.length && <div className="cam c0" style={{ width: 368 }}><span className="none">Cameras aren’t connected yet</span></div>}
         <GuardButtons />
       </div>
-      {open && <CameraSheet cameras={data.cameras} startId={open} onClose={() => setOpen(null)} />}
     </>
   )
 }

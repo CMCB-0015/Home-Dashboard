@@ -353,6 +353,49 @@ html.light .A .qrun{background:rgba(255,255,255,.86) !important}
 .A .cam{position:absolute !important;border-radius:26px;overflow:clip;--c:rgba(247,189,69,.75)}
 .A .cam img{width:100%;height:100%;object-fit:cover}
 .A .cam.move{box-shadow:0 0 0 4px var(--amber),0 0 34px 4px rgba(247,189,69,.55)}
+/* camera window (2.2.0, option A of the "Panel camera events" board): the newest motion big, its clip, and the last 14 days by day */
+.A .ww.camw{width:1420px;height:876px;padding:28px;display:flex;flex-direction:column;gap:20px}
+.A .camw .camhead{display:flex;align-items:center;gap:18px;height:52px;flex:none}
+.A .camw .camhead .segs{height:52px;padding:4px;border-radius:26px}.A .camw .camhead .seg{height:44px;padding:0 22px;border-radius:22px}
+.A .camw .cambat{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:16px;white-space:nowrap}
+.A .camw .camsp{flex:1}
+.A .camw .livep{padding:0 24px 0 20px}.A .camw .livep i{width:10px;height:10px;border-radius:50%;background:var(--red)}.A .camw .livep.on{background:var(--btn2)}
+.A .camw .camhead .ib{background:var(--btn)}
+.A .camw .cambody{display:flex;gap:24px;flex:1;min-height:0}
+.A .camw .camleft{width:1044px;flex:none;display:flex;flex-direction:column}
+.A .camw .viewer{position:relative;width:1044px;height:587px;border-radius:28px;overflow:clip;background:#000;flex:none}
+.A .camw .viewer img,.A .camw .viewer .vid{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+.A .camw .viewer .vid{object-fit:contain;background:none}
+.A .camw .viewer .dimmed{opacity:.5}
+.A .camw .viewer .tap{position:absolute;inset:0;width:100%;height:100%;background:none;cursor:pointer}
+.A .camw .viewer .nopic{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--btn2);color:var(--dim);font-size:17px}
+.A .camw .viewer .wait{position:absolute;left:50%;top:50%;margin:-32px 0 0 -32px;color:#fff;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5));pointer-events:none}
+.A .camw .viewer .again{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#15212b}
+.A .camw .capt{display:flex;align-items:center;gap:18px;height:72px;margin-top:20px;flex:none}
+.A .camw .kind{width:56px;height:56px;border-radius:18px;background:var(--btn);display:flex;align-items:center;justify-content:center;flex:none}.A .camw .kind i{width:16px;height:16px;border-radius:50%;background:var(--red)}
+.A .camw .capt .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.A .camw .capt .l1{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
+.A .camw .capt .lbl{font-size:34px;font-weight:600;line-height:40px}.A .camw .capt .tm{font-size:22px;font-weight:600}.A .camw .capt .now{font-weight:600;color:var(--amber)}
+.A .camw .capt .l2{color:var(--dim);line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.A .camw .navb{display:flex;gap:12px;flex:none}.A .camw .navb .pill{padding:0 22px 0 16px;gap:8px}
+.A .camw .tport{display:flex;align-items:center;gap:20px;height:52px;margin-top:16px;flex:none}
+.A .camw .tport .go2{min-width:168px;justify-content:center;padding:0 24px 0 20px;background:var(--btn2)}
+.A .camw .bar{position:relative;flex:1;height:32px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.A .camw .bar::before{content:"";position:absolute;left:0;right:0;height:8px;border-radius:4px;background:var(--btn)}
+.A .camw .bar i{position:absolute;left:0;height:8px;border-radius:4px;background:var(--ink)}
+.A .camw .tt2{min-width:112px;text-align:right;color:var(--dim);white-space:nowrap}
+.A .camw .tport .snd{color:var(--dim)}.A .camw .tport .snd[aria-pressed=true]{color:var(--ink)}
+.A .camw .tport .note{color:var(--dim);line-height:1.35}
+.A .camw .camright{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.A .camw .camright .segs{height:52px;padding:4px;border-radius:26px}.A .camw .camright .seg{flex:1;justify-content:center;height:44px;border-radius:22px}
+.A .camw .evlist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px}.A .camw .evlist::-webkit-scrollbar{display:none}
+.A .camw .evday{font-size:15px;font-weight:600;color:var(--dim);padding:14px 8px 6px;flex:none}
+.A .camw .evrow{display:flex;align-items:center;gap:14px;width:100%;padding:8px;border-radius:20px;flex:none}
+.A .camw .evrow.on{background:var(--btn2)}
+.A .camw .evrow img,.A .camw .evrow .nt{width:120px;height:68px;border-radius:12px;object-fit:cover;flex:none;background:var(--btn2)}
+.A .camw .evrow .nt{display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.A .camw .evrow .t{min-width:0}.A .camw .evrow b{display:block;white-space:nowrap}.A .camw .evrow .m{display:block;font-size:15px;color:var(--dim);white-space:nowrap;margin-top:3px}
+.A .camw .evnone{padding:16px 8px;color:var(--dim);line-height:1.4}
 /* music */
 .A .t-son.playing .wash{opacity:1}
 .A .t-son .ib{width:46px}
@@ -521,6 +564,21 @@ html.light .A .vt i{opacity:.50}
 .phone .mtext .transport.large { margin: 34px 0 0 -102px; width: calc(100% + 102px + 60px); justify-content: space-between; } .phone .mspk { overflow: visible; margin: 10px 0 0; padding: 0; } .phone .mscroll { overflow: visible; margin: 16px 0 0; padding: 0; } .phone .qps, .phone .favs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .phone .mfavh { white-space: normal; }
 .phone .spk { height: 74px; padding-right: 8px; } .phone .sp { padding-left: 12px !important; gap: 12px; }
 .phone .lwin { padding: 16px 14px 24px; } .phone .lgrid { grid-template-columns: 1fr; gap: 12px; } .phone .lc { height: auto; padding: 18px 20px !important; }
+/* camera window on a phone: the picture and its buttons stay at the top while the list scrolls under them */
+.phone .ww.camw { width: 100%; height: auto; padding: 12px 16px 24px; gap: 12px; }
+.phone .camw .camhead { position: sticky; top: 0; z-index: 4; height: auto; gap: 8px; margin: -12px -16px 0; padding: 12px 16px 6px; background: var(--tile); } .phone .camw .camhead .segs { height: 44px; } .phone .camw .camhead .seg { height: 36px; padding: 0 12px; font-size: 16px; }
+.phone .camw .cambat { display: none; } .phone .camw .livep { height: 44px; padding: 0 16px; } .phone .camw .camhead .ib { width: 44px; height: 44px; }
+.phone .camw .cambody { flex-direction: column; gap: 6px; }
+.phone .camw .camleft { width: auto; position: sticky; top: 62px; z-index: 3; margin: 0 -16px; padding: 4px 16px 10px; background: var(--tile); }
+.phone .camw .viewer { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 20px; }
+.phone .camw .viewer .wait { margin: -24px 0 0 -24px; width: 48px; height: 48px; }
+.phone .camw .capt { height: auto; margin-top: 12px; gap: 12px; } .phone .camw .kind { width: 44px; height: 44px; border-radius: 14px; }
+.phone .camw .capt .lbl { font-size: 26px; line-height: 32px; } .phone .camw .capt .tm { font-size: 17px; } .phone .camw .capt .now, .phone .camw .capt .l1 .dim { font-size: 15px; } .phone .camw .capt .l1 { gap: 10px; }
+.phone .camw .capt .l2 { font-size: 15px; line-height: 20px; } .phone .camw .navb { display: none; }
+.phone .camw .tport { height: 44px; margin-top: 10px; gap: 12px; } .phone .camw .tport .go2 { min-width: 0; height: 44px; padding: 0 16px 0 14px; } .phone .camw .tt2 { min-width: 0; font-size: 15px; } .phone .camw .tport .snd { width: 44px; height: 44px; }
+.phone .camw .tport .note { font-size: 15px; }
+.phone .camw .camright { gap: 8px; } .phone .camw .camright .segs { height: 44px; } .phone .camw .camright .seg { height: 36px; }
+.phone .camw .evlist { overflow: visible; } .phone .camw .evrow { scroll-margin-top: 410px; padding: 6px; } .phone .camw .evrow img, .phone .camw .evrow .nt { width: 112px; height: 63px; }
 
 /* the screensaver is up: nothing underneath moves */
 html.resting .px *, html.resting .px *::before, html.resting .px *::after { animation-play-state: paused !important; }

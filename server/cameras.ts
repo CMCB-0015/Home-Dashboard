@@ -163,7 +163,8 @@ ha.onStateChange((id, st) => {
   else if (/_motion$/.test(id)) sensorHits.set(id, { at: new Date().toISOString(), label: 'Motion' })
 })
 
-function lastDetection(f: Found): Det | null {
+/** The newest typed signal (Detection event or Away push); at the same moment a Person beats plain Motion */
+function typedDetection(f: Found): Det | null {
   const typed: Det[] = []
   const ev = f.parts.detection
   if (ev && usable(ev) && !Number.isNaN(Date.parse(ev.state))) typed.push({ at: new Date(ev.state).toISOString(), label: EVENT_LABEL[String(ev.attributes.event_type)] ?? 'Motion' })
@@ -171,9 +172,12 @@ function lastDetection(f: Found): Det | null {
     const hit = s && sensorHits.get(s.entity_id)
     if (hit) typed.push(hit)
   }
-  // Newest typed signal; at the same moment a Person beats plain Motion
   const rank = (d: Det) => Date.parse(d.at) + (d.label === 'Motion' ? 0 : 5_000)
-  const det = typed.sort((a, b) => rank(b) - rank(a))[0] ?? null
+  return typed.sort((a, b) => rank(b) - rank(a))[0] ?? null
+}
+
+function lastDetection(f: Found): Det | null {
+  const det = typedDetection(f)
   const pic = pictureMotion(f)
   // The picture lands after the push, sometimes twice (the alert's thumbnail, then the
   // HomeBase's full cover a few minutes later): a push shortly before it is the same
@@ -187,15 +191,59 @@ function pictureVersion(img: HAState): string {
   return !Number.isNaN(Date.parse(img.state)) ? img.state : img.last_changed
 }
 
+// ── For the event history (cameraEvents.ts) ───────────────────────────────
+/** Each camera with what the history needs: its picture entity and its device's serials */
+export function cameraList(): { id: string; name: string; image: string | null; serials: string[] }[] {
+  return resolve().map((f) => ({ id: f.camera.entity_id, name: ha.name(f.camera), image: f.parts.image?.entity_id ?? null, serials: ha.deviceIds(f.device) }))
+}
+
+/** What an Away push said about motion around this time (Pet, Vehicle, Person…), if one did */
+export function pushLabelNear(cameraId: string, atMs: number): string | null {
+  const f = resolve().find((x) => x.camera.entity_id === cameraId)
+  const det = f ? typedDetection(f) : null
+  return det && det.label !== 'Motion' && Math.abs(Date.parse(det.at) - atMs) <= PUSH_EXPLAINS_PICTURE_MS ? det.label : null
+}
+
+/**
+ * A new "Last event" picture that is real motion, as it arrives (screens open or not). Not motion,
+ * as for the dashboard (pictureMotion above): the first picture Panel sees, a picture that comes back
+ * after being unavailable (a reload re-stamps it), the minutes after Home Assistant reconnects, and the
+ * copy swap a Home/Away change causes.
+ */
+type PictureListener = (cameraId: string, image: HAState) => void
+const pictureListeners = new Set<PictureListener>()
+export function onCameraPicture(fn: PictureListener) { pictureListeners.add(fn) }
+const imageSeen = new Map<string, { pic: string; gap: boolean }>()
+ha.onStateChange((id, st) => {
+  if (!id.startsWith('image.') || ha.platform(id) !== PLATFORM) return
+  const seen = imageSeen.get(id)
+  if (!st || !usable(st) || Number.isNaN(Date.parse(st.state))) { if (seen) seen.gap = true; return }
+  if (seen && seen.pic === st.state) return
+  const motion = !!seen && !seen.gap && Date.now() - ha.connectedAt >= 120_000 && Date.now() - modeChangedAt >= MODE_SWITCH_GRACE_MS
+  imageSeen.set(id, { pic: st.state, gap: false })
+  if (!motion) return
+  const cam = resolve().find((f) => f.parts.image?.entity_id === id)
+  if (cam) for (const fn of pictureListeners) { try { fn(cam.camera.entity_id, st) } catch (e) { console.warn('[cameras] picture listener failed:', e) } }
+})
+// Pictures already there when Panel connects are the baseline (once per connection)
+let baselineAt = 0
+ha.onChange(() => {
+  if (ha.status !== 'connected' || baselineAt === ha.connectedAt) return
+  baselineAt = ha.connectedAt
+  for (const s of ha.entitiesOf(PLATFORM)) {
+    if (s.entity_id.startsWith('image.') && !imageSeen.has(s.entity_id) && usable(s) && !Number.isNaN(Date.parse(s.state))) imageSeen.set(s.entity_id, { pic: s.state, gap: false })
+  }
+})
+
 // ── Local time (overnight motion) ─────────────────────────────────────────
-function localParts(ms: number) {
+export function localParts(ms: number) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]))
   return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), mi: Number(p.minute) }
 }
 /** A local wall-clock time in TZ → epoch ms */
-function zoned(y: number, m: number, d: number, h: number, mi: number): number {
+export function zoned(y: number, m: number, d: number, h: number, mi: number): number {
   const guess = Date.UTC(y, m - 1, d, h, mi)
   const p = localParts(guess)
   const asUtc = Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi)

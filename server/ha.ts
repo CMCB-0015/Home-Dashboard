@@ -33,7 +33,7 @@ export interface BrowseItem {
 }
 
 interface EntityEntry { entity_id: string; platform: string; area_id: string | null; device_id: string | null; disabled_by: string | null }
-interface DeviceEntry { id: string; area_id: string | null }
+interface DeviceEntry { id: string; area_id: string | null; identifiers?: [string, string][] }
 interface AreaEntry { area_id: string; name: string }
 
 type Status = 'connected' | 'connecting' | 'not-configured'
@@ -187,12 +187,12 @@ class HomeAssistant {
   }
 
   /** Send one WebSocket command and wait for its answer. */
-  command<T = any>(msg: Record<string, unknown>): Promise<T> {
+  command<T = any>(msg: Record<string, unknown>, timeoutMs = 15_000): Promise<T> {
     const ws = this.ws
     if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error("The dashboard can't reach Home Assistant right now"))
     const id = this.nextId++
     return new Promise<T>((resolve, reject) => {
-      const timeout = setTimeout(() => { this.pending.delete(id); reject(new Error('Home Assistant took too long to answer')) }, 15_000)
+      const timeout = setTimeout(() => { this.pending.delete(id); reject(new Error('Home Assistant took too long to answer')) }, timeoutMs)
       this.pending.set(id, {
         resolve: (v) => { clearTimeout(timeout); resolve(v) },
         reject: (e) => { clearTimeout(timeout); reject(e) },
@@ -263,14 +263,24 @@ class HomeAssistant {
   }
 
   /** Home Assistant's regular (REST) API, for things the WebSocket API doesn't offer. */
-  async rest(path: string, init?: RequestInit): Promise<Response> {
+  async rest(path: string, init?: RequestInit, timeoutMs = 15_000): Promise<Response> {
     const conn = connection()
     if (!conn) throw new Error('Home Assistant is not configured')
     return fetch(conn.rest + path, {
       ...init,
       headers: { Authorization: `Bearer ${conn.token}`, 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(timeoutMs),
     })
+  }
+
+  /** Home Assistant's media browser (media-source://…), e.g. a camera's stored recordings */
+  browseSource(mediaContentId: string) {
+    // A HomeBase reads its recording table over its local link: can take a while
+    return this.command<BrowseItem>({ type: 'media_source/browse_media', media_content_id: mediaContentId }, 45_000)
+  }
+  /** The address that plays one media-source item (signed by Home Assistant) */
+  resolveSource(mediaContentId: string) {
+    return this.command<{ url: string; mime_type?: string }>({ type: 'media_source/resolve_media', media_content_id: mediaContentId })
   }
 
   // ── Lookups ────────────────────────────────────────────────────────────
@@ -286,6 +296,8 @@ class HomeAssistant {
   name(s: HAState): string { return String(s.attributes.friendly_name ?? s.entity_id) }
   /** The device an entity belongs to */
   deviceOf(entityId: string): string | null { return this.entities.get(entityId)?.device_id ?? null }
+  /** A device's identifiers, e.g. [['eufy_sdk', 'T8170…']] (the serial a camera is listed under) */
+  deviceIds(deviceId: string | null): string[] { return deviceId ? (this.devices.get(deviceId)?.identifiers ?? []).map((x) => String(x[1])) : [] }
   /** Every enabled entity from one integration (e.g. 'teslemetry'), optionally on one device */
   entitiesOf(platform: string | string[], deviceId?: string | null): HAState[] {
     const platforms = Array.isArray(platform) ? platform : [platform]

@@ -279,9 +279,29 @@ host = the Lenovo's address, port 3000). Panel finds the cameras on its own, by 
 in the Eufy app needs no change here.
 
 - **Home page:** the latest motion pictures ("Last event") with nothing on them. A gold ring means someone is
-  there now. Words show only when something is wrong: Off, Offline, battery 20% or less. Tap a camera for live view.
-- **Cameras page** (live view → All cameras): what each camera saw ("Detection"), Battery and Solar Intensity.
-- **Live view** uses Home Assistant's own WebRTC (no extra setting). It ends when the pop-up closes, when the
+  there now. Words show only when something is wrong: Off, Offline, battery 20% or less. Tap a camera for its
+  camera window.
+- **Camera window (2.2.0):** opens on the newest motion: the picture big, what it was (Person, Motion; Pet or
+  Vehicle when an Away alert said so), when, and **Play clip**. On the right, every event of the last 14 days
+  by day, All or People; Newer / Older step through them. **Live** wakes the camera, only when tapped.
+  - **Pictures:** Panel saves each new "Last event" picture as it arrives (960 px and a small one), even with no
+    screen open, for 14 days, in `/data/camera-events` on the Lenovo. Not saved: the first two minutes after
+    Home Assistant reconnects and the minutes after a Home/Away change (re-stamped old pictures).
+  - **Clips** need the eufy-sdk integration **0.9.0 or newer** (with the bridge app 0.10.0): it lists each
+    HomeBase 3 camera's recordings in Home Assistant's media browser. The HomeBase lists only today, so Panel
+    reads the lists every 4 minutes (sooner after motion, every minute just before midnight) and remembers them;
+    a remembered clip stays playable about two weeks. Playing one takes a few seconds: Home Assistant fetches it
+    from the HomeBase over the home network, without waking the camera. Played clips are kept (400 MB at most).
+  - **H.265:** the S3 Pro records H.265, which some screens can't play. Such a screen asks for an H.264 copy,
+    which Panel makes with ffmpeg (in the app since 2.2.0) and keeps. Screens that can play H.265 get the
+    original.
+  - A picture goes with the recording that started up to 6 minutes before it; a picture with no recording shows
+    as "Picture only", and a recording with no picture gets one from its clip once it's played.
+  - `/api/setup-check` → `cameras` → `events`: whether the lists load, how many recordings and pictures are kept,
+    and whether the video converter is there.
+- **Cameras page** (the Cameras title on the Home page): each camera's picture and live view, what each camera
+  saw ("Detection"), Battery and Solar Intensity, and the bridge's Restart link.
+- **Live view** uses Home Assistant's own WebRTC (no extra setting). It ends when the window closes, when the
   screen stops checking in for 30 seconds, and after 10 minutes, so a battery camera is never left streaming.
 - **Stargazing** turns the **Front Yard camera off** for an hour (its "Enabled" switch; Garage stays on; Panel
   never touches "Spotlight Enabled"). Since 1.29.0 it also turns **Front Door** off, dims **Garage** to 60%

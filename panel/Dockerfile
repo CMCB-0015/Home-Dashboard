@@ -15,6 +15,9 @@ RUN echo "Building Panel ${BUILD_VERSION}" \
  && npm run build
 
 FROM node:22-alpine
+# ffmpeg (2.2.0): resizes the saved camera pictures, and converts a camera clip (H.265) to
+# H.264 only when a screen can't play H.265
+RUN apk add --no-cache ffmpeg
 WORKDIR /app
 COPY --from=build /src/dist ./dist
 COPY --from=build /src/dist-server ./dist-server

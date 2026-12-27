@@ -89,6 +89,31 @@ export interface Camera {
   off: boolean
 }
 
+/** One motion in a camera's history (the camera window, 2.2.0) */
+export interface CameraEvent {
+  id: string
+  /** The recording's start, or when the picture came (ISO) */
+  at: string
+  /** Person / Motion from the HomeBase; Pet, Vehicle… from an Away push */
+  label: string
+  /** The HomeBase has a recording of it */
+  clip: boolean
+  /** The clip's length in seconds, once Panel has fetched it */
+  dur: number | null
+  /** The picture (960 px) and its thumbnail (320 px); null when there's none yet */
+  pic: string | null
+  thumb: string | null
+}
+/** GET /api/camera-events?camera=… */
+export interface CameraEvents {
+  camera: string
+  events: CameraEvent[]
+  /** Clips from the HomeBase: listed fine, not read yet, the eufy integration too old, no HomeBase 3, a problem, or sample data */
+  clips: 'ok' | 'starting' | 'update' | 'none' | 'error' | 'demo'
+  note: string | null
+  version: number
+}
+
 /** HomeBase Security mode; 'other' = disarmed, schedule or a custom mode set in the Eufy app */
 export type GuardMode = 'home' | 'away' | 'other'
 
@@ -622,6 +647,8 @@ export interface HomeState {
   stargazingUntil: string | null
   /** The eufy-sdk bridge app's page in Home Assistant (Restart); a path = on this machine */
   eufyBridgeUrl?: string
+  /** Changes when a camera's event history does (a new picture, recording or clip length): the open camera window refetches */
+  cameraEventsVersion?: number
   /** The vacuum card (null = not found in Home Assistant) */
   vacuum?: VacuumState | null
   irrigationZones: IrrigationZone[]

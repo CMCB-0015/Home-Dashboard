@@ -24,6 +24,7 @@
 //   POST /api/sonos/preset-save | preset-rename | preset-delete   quick-play buttons saved from the music window
 //   POST /api/cameras/command                     Cameras: Home / Away, Stargazing (Eufy, through Home Assistant)
 //   POST /api/cameras/live/start | candidate | stop · GET /api/cameras/live/poll   live view (WebRTC set-up)
+//   GET  /api/camera-events?camera= · /pic?id= · /clip?id=&want=h264   the camera window's motion history (cameraEvents.ts)
 //   POST /api/rachio/command          GET /api/rachio/debug
 //   POST /api/rachio/scheduled        (quick runs set to start later)
 //   POST /api/vacuum/scheduled        (vacuum cleans set to start later)
@@ -51,6 +52,7 @@ import { vacuumCommand, vacuumNotes } from './vacuum.ts'
 import { shoppingCommand, shoppingNotes } from './shopping.ts'
 import { camerasCommand, cameraNotes } from './cameras.ts'
 import { liveStart, liveCandidate, livePoll, liveStop, iceServers } from './cameraLive.ts'
+import { cameraEvents, cameraEventsNotes, pictureResponse, serveClip, startCameraEvents } from './cameraEvents.ts'
 import { calendarRangeEvents, createEvent, updateEvent, removeEvent, onCalendarChange } from './calendar.ts'
 import { linkStart, linkFinish, unlink, gcalStatus, listCalendars, gcalLinked } from './gcal.ts'
 import { sonosCommand, playPreset, playOn, getQueue, jumpToQueue, refreshFavorites, sonosNotes, savePreset, renamePreset, deletePreset } from './sonos.ts'
@@ -177,7 +179,7 @@ const routes: Record<string, Handler> = {
     tesla: ha.status === 'connected' ? teslaNotes() : null,
     vacuum: ha.status === 'connected' ? vacuumNotes() : null,
     shopping: ha.status === 'connected' ? shoppingNotes() : null,
-    cameras: ha.status === 'connected' ? cameraNotes() : null,
+    cameras: ha.status === 'connected' ? { ...cameraNotes(), events: await cameraEventsNotes() } : null,
     sports: { notes: sportsNotes(), games: sportsEvents().length },
     launches: { notes: launchNotes(), upcoming: launchEvents().length },
     rachio: { configured: rachioConfigured(), working: !!latestRachio(), problem: rachioError() },
@@ -208,6 +210,8 @@ const routes: Record<string, Handler> = {
   '/api/cameras/live/candidate': act((b) => liveCandidate(b)),
   '/api/cameras/live/poll': async (req) => ok(await livePoll(new URL(req.url).searchParams.get('id') ?? '')),
   '/api/cameras/live/stop': act(async (b) => liveStop(b)),
+  '/api/camera-events': async (req) => ok(cameraEvents(new URL(req.url).searchParams.get('camera') ?? '')),
+  '/api/camera-events/pic': (req) => pictureResponse(req),
   '/api/connections/command': act((b) => connectionsCommand(b)),
   '/api/status/dismiss': act(async (b) => { await dismissChip(b); changed() }),
   '/api/tvs/command': act((b) => tvCommand(b)),
@@ -272,6 +276,12 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x')
     if (!url.pathname.startsWith('/api/')) return serveFile(res, url.pathname)
 
+    // Clips stream straight from the file, in the byte ranges the video player asks for
+    if (url.pathname === '/api/camera-events/clip') {
+      if (!isAuthed(toRequest(req))) { res.writeHead(401).end(); return }
+      return await serveClip(req, res)
+    }
+
     if (url.pathname === '/api/stream') {
       if (!isAuthed(toRequest(req))) { res.writeHead(401).end(); return }
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' })
@@ -307,6 +317,7 @@ startRachioWatcher(changed)
 if (rachioConfigured()) void startQuickRunScheduler(changed)
 void startVacuumScheduler(changed)
 startBackgroundRefresh(changed)
+startCameraEvents(changed)
 
 server.listen(PORT, () => {
   console.log(`[panel] dashboard running on port ${PORT}`)

@@ -33,6 +33,7 @@ export type Win =
   | { kind: 'weather'; day: number; tab?: 'radar' | 'tides' }
   | { kind: 'music' }
   | { kind: 'lists' }
+  | { kind: 'camera'; id: string }
 
 interface BoardState { fit: boolean; page: 0 | 1; goTo: (p: 0 | 1) => void; win: Win | null; open: (w: Win) => void; close: () => void }
 const Ctx = createContext<BoardState | null>(null)
