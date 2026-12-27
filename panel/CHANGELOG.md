@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.0
+- **Camera window.** Tap a camera on the Home page and its newest motion opens big: what it was (Person, Motion; Pet or Vehicle when an Away alert said so), when ("just now", "12 min ago"), and **Play clip** for the HomeBase's recording of it, with Pause, the time, a bar you can tap to jump, and sound on or off
+  - On the right, every event of the last 14 days, by day (Today, Yesterday, Thursday, Dec 24…), each with its picture, time and clip length. **All** or **People**; **Newer** and **Older** step through them
+  - **Live** is a button now: the camera stays asleep until you tap it (saves battery). Back to events stops it; so do closing the window, the screen sleeping and the screensaver
+  - Front Yard and Garage switch at the top, with the battery. A camera that's off (Stargazing) still opens, to look back
+  - **Clips need the eufy integration 0.9.0 or newer** (with the eufy-sdk bridge app 0.10.0). Until then the window shows the pictures and says so
+  - Each clip takes a few seconds to come from the HomeBase, without waking the camera. A screen that can't play the S3 Pro's H.265 video gets a copy Panel converts for it
+  - Panel saves every new motion picture for 14 days, screens open or not, so the history fills in from the day you update
+  - On phones the picture and its buttons stay at the top while the list scrolls under them
+- **Tesla card: Tesla's own pictures of WillaWilla** (Stealth Grey, 18" Photon wheels). Parked shows the front three-quarter view like the Tesla app; plugged in and charging show the rear with the cable at the real port; driving shows the side view with the wheels turning
+- The app now includes ffmpeg (for the camera pictures and clips), so this update takes a little longer to install
+- Settings footer and System info show 2.2.0
+
 ## 2.1.0
 - **Lights: your own lamps on the wall.** The sconces are your black patio lanterns with the Edison bulb, the overhead is two recessed cans in a soffit, and the bedside lamp is your scalloped linen one on an oak top
 - When the two bedroom cans are set separately, each shows its own light: left is Window, right is Dresser
