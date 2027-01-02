@@ -76,7 +76,7 @@ export function VacuumTile() {
   const moving = d.running || v.state === 'returning'
   const color = d.color === VAC_GREY ? 'var(--vac)' : d.color
   const map = <Link to="/vacuum" className="sq" aria-label="Map and rooms"><MapIcon size={26} strokeWidth={2.1} aria-hidden /></Link>
-  const head = <><div className="wash" /><div className="tt" style={{ top: 22 }}><Go to="/vacuum" label="Vacuum, map and rooms">Vacuum</Go></div><div className="bat" style={{ color: (v.batteryPct ?? 100) < 20 ? 'var(--red)' : undefined }} aria-label={`Battery ${v.batteryPct ?? 'unknown'} percent`}>{v.batteryPct ?? '–'}%</div></>
+  const head = <><div className="wash" /><div className="tt" style={{ top: 22 }}><Go to="/vacuum" label="Vacuum, map and rooms">Vacuum</Go></div><div className="bat" style={{ color: (v.batteryPct ?? 100) < 20 ? 'var(--red)' : undefined }} aria-label={`Battery ${v.batteryPct ?? 'unknown'} percent`}>{v.batteryPct === null ? '–' : `${v.batteryPct}%`}</div></>
 
   if (moving) {
     const plan = d.run?.rooms ?? [], done = d.prog?.done ?? 0, robot = d.cur ? roomCenter(d.cur) : v.state === 'returning' ? HOME.vacuum.dock : null
@@ -85,18 +85,22 @@ export function VacuumTile() {
     // How far along, from the time it's taken and the time it should still take
     const pct = left !== null && been + left > 0 ? Math.min(99, Math.max(1, Math.round((been / (been + left)) * 100))) : null
     const n = plan.length
+    // One line each, never the same words twice: a long list of rooms becomes "3 rooms"
+    const title = !d.running ? 'Heading home' : v.state === 'paused' ? 'Paused' : d.roomName.length > 20 && n > 1 ? `${n} rooms` : d.roomName
+    const area = v.cleanAreaFt2 ? `${v.cleanAreaFt2.toLocaleString('en-US')} ft²` : ''
+    const where = !d.running ? area : n > 1 ? (d.prog && d.prog.idx >= 0 ? `Room ${d.prog.idx + 1} of ${n}` : title === `${n} rooms` ? '' : `${n} rooms`) : v.state === 'paused' ? d.roomName : ''
     return (
       <section className={`tile t-vac${d.running ? ' cleaning' : ''}${v.state === 'paused' ? ' paused' : ''}`} style={{ '--c': color }} aria-label="Vacuum">
         {head}
-        <div className="g vroom">{!d.running ? 'Heading home' : v.state === 'paused' ? 'Paused' : d.roomName}</div>
+        <div className="g vroom">{title}</div>
         <Link to="/vacuum" className="plan" aria-label="Map and rooms">
           {v.rooms.map((r) => { const i = plan.indexOf(r.id); return <img key={r.id} src={`${HOME.vacuum.mapPicture}/${r.id}.png`} alt="" style={{ opacity: !n ? 0.7 : i < 0 ? 0.16 : i < done ? 0.8 : i === done && d.running ? 1 : 0.45 }} /> })}
           {robot && <span className="bot" style={{ left: pctX(robot[0]), top: pctY(robot[1]) }} />}
         </Link>
         <div className="vstat">
-          <div className="g vbig">{d.running && pct !== null ? `${pct}%` : `${been}`}{!(d.running && pct !== null) && <span className="unit2"> min</span>}</div>
-          <div className="l2 dim">{d.running ? (n > 1 && d.prog && d.prog.idx >= 0 ? `Room ${d.prog.idx + 1} of ${n}` : v.state === 'paused' ? d.roomName : d.run?.name ?? '') : v.cleanAreaFt2 !== null ? `${v.cleanAreaFt2} ft² done` : ''}</div>
-          <div className="l3">{d.running ? (v.finishAt ? `Done ${time(v.finishAt).replace(/ [AP]M/, '')}` : v.finishingUp ? 'Finishing up' : v.cleanAreaFt2 !== null ? `${v.cleanAreaFt2} ft² so far` : '') : ''}</div>
+          {d.running && pct !== null ? <div className="g vbig">{pct}%</div> : v.cleanMinutes !== null && <div className="g vbig mins">{been}<span className="unit2"> min</span></div>}
+          {where && <div className="l2 dim">{where}</div>}
+          {d.running && <div className="l3">{v.finishAt ? `Done ${time(v.finishAt).replace(/ [AP]M/, '')}` : v.finishingUp ? 'Finishing up' : area}</div>}
         </div>
         <div className="row3">
           {d.running
@@ -110,16 +114,22 @@ export function VacuumTile() {
   }
 
   const todo = chore(v), next = visibleScheduled(v)[0], drying = v.dock.mopDrying
+  // At the dock with a run still going: it has just been told to start, or it stopped there to wash its mop
+  const midRun = v.state === 'docked' ? v.run : null
+  const starting = !!midRun && Date.now() - Date.parse(midRun.startedAt) < 120_000
+  const dryFor = v.dock.dryingMinutes, dryLeft = dryFor ? `${dryFor >= 60 ? `${Math.floor(dryFor / 60)} h ` : ''}${dryFor % 60} min left` : null
   const full = estimateRun(v, { rooms: [], vacuum: true, mop: true })
   return (
     <section className="tile t-vac" style={{ '--c': 'var(--vac)' }} aria-label="Vacuum">
       {head}
       <Link to="/vacuum" className="dockpic" aria-label="Vacuum, map and rooms"><img src={PICS.dock} alt={`Roborock ${v.name} on its dock`} /></Link>
+      <div className="g vroom">{v.state === 'error' ? 'Needs help' : v.state === 'idle' ? 'Off its dock' : starting ? 'Starting' : midRun ? 'Mid-clean' : 'Ready'}</div>
       <div className="vdock">
-        <div className="g word">{v.state === 'error' ? 'Needs help' : v.state === 'idle' ? 'Off its dock' : 'Ready'}</div>
         {todo ? <div className="chore"><TriangleAlert size={20} strokeWidth={2.3} aria-hidden /><span>{todo}</span></div>
-          : drying ? <div className="chore calm"><span>Mop drying{v.dock.dryingMinutes ? `, ${v.dock.dryingMinutes >= 60 ? `${Math.floor(v.dock.dryingMinutes / 60)} h ` : ''}${v.dock.dryingMinutes % 60} min` : ''}</span></div> : null}
-        {next && <NextClean s={next} onOpen={() => navigate(`/vacuum?scheduled=${encodeURIComponent(next.id)}`)} />}
+          : midRun ? (!starting && <div className="chore calm"><span>Stopped at its dock</span></div>)
+          : drying ? <div className="chore calm"><span>Mop drying{dryLeft && <><br />{dryLeft}</>}</span></div> : null}
+        {midRun ? v.finishAt && <div className="nextclean"><span className="l1">Done {time(v.finishAt).replace(/ [AP]M/, '')}</span></div>
+          : next && <NextClean s={next} onOpen={() => navigate(`/vacuum?scheduled=${encodeURIComponent(next.id)}`)} />}
       </div>
       <div className="row3">
         <button type="button" className="full" disabled={!!a.starting} aria-busy={a.starting === 'full'} aria-label={`Full clean, vacuum and mop, all rooms${full.state === 'none' ? '' : `, about ${full.minutes} minutes`}`} onClick={() => void a.full()}>

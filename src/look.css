@@ -313,15 +313,16 @@ html.light .A .off-btn{background:rgba(255,255,255,.72) !important}
 .A .cleaning .wash{opacity:1;background:radial-gradient(90% 80% at 80% 30%,color-mix(in srgb,var(--c) 34%,transparent),transparent 75%)}
 .A .paused .wash{opacity:.5}
 .A .bat{position:absolute;right:24px;top:22px;font-size:17px;font-weight:600;opacity:.85}
-.A .dockpic{position:absolute;right:20px;top:58px;width:158px;height:193px}.A .dockpic img,.A img.dockpic{width:158px;height:193px;filter:drop-shadow(0 14px 16px rgba(0,0,0,.35))}.A img.dockpic.off{opacity:.35}
-.A .vdock{position:absolute;left:26px;top:76px;width:158px}.A .vdock .word{font-size:36px;font-weight:600;white-space:nowrap}
-.A .chore{display:flex;gap:7px;color:var(--amber);font-size:17px;font-weight:600;margin-top:10px;line-height:1.25}.A .chore.calm{color:var(--dim);font-weight:500}
-.A .nextclean{display:block;margin-top:16px;max-width:100%}.A .chore+.nextclean{margin-top:11px}.A .nextclean .l1{display:block;font-size:20px;font-weight:600;white-space:nowrap}.A .nextclean .l2{display:block;font-size:17px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* words on the left, picture or map on the right: the left column always ends before the picture starts */
+.A .dockpic{position:absolute;right:20px;top:100px;width:131px;height:160px}.A .dockpic img,.A img.dockpic{width:131px;height:160px;filter:drop-shadow(0 14px 16px rgba(0,0,0,.35))}.A img.dockpic.off{opacity:.35;top:84px}
+.A .vdock{position:absolute;left:26px;right:163px;top:107px;max-height:150px;overflow:hidden}.A .vdock>:first-child{margin-top:0}
+.A .chore{display:flex;gap:7px;color:var(--amber);font-size:17px;font-weight:600;line-height:1.25}.A .chore svg{flex:none}.A .chore span{min-width:0;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.A .chore.calm{color:var(--dim);font-weight:500}
+.A .nextclean{display:block;margin-top:16px;max-width:100%}.A .chore+.nextclean{margin-top:11px}.A .nextclean .l1{display:block;font-size:20px;font-weight:600;white-space:nowrap}.A .nextclean .l2{display:block;font-size:17px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.A .vdock>.nextclean:first-child .l2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .A .row3{position:absolute;left:22px;right:22px;bottom:20px;display:flex;gap:8px;z-index:2}
 .A .vroom{position:absolute;left:26px;right:20px;top:58px;font-size:30px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.A .plan{position:absolute;right:18px;top:104px;width:192px;aspect-ratio:926/709;display:block}.A .plan img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}html.light .A .plan{filter:saturate(1.25) brightness(.86)}
+.A .plan{position:absolute;right:18px;top:104px;width:calc(100% - 173px);max-width:192px;aspect-ratio:926/709;display:block}.A .plan img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}html.light .A .plan{filter:saturate(1.25) brightness(.86)}
 .A .bot{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;border:3px solid #0e1419;--c:rgba(255,255,255,.55);animation:px-ring 1.8s ease-out infinite;transition:left 1s,top 1s}html.light .A .bot{border-color:#15212b;--c:rgba(21,33,43,.45)}
-.A .vstat{position:absolute;left:26px;top:108px}.A .vbig{font-size:48px;font-weight:600;line-height:1;white-space:nowrap}.A .unit2{font-size:24px}.A .vstat .l2{font-size:17px;margin-top:10px;max-width:122px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.A .vstat .l3{font-size:17px;font-weight:600;margin-top:5px;white-space:nowrap}
+.A .vstat{position:absolute;left:26px;top:108px;width:121px}.A .vbig{font-size:48px;font-weight:600;line-height:1;white-space:nowrap}.A .vbig.mins{font-size:44px}.A .unit2{font-size:20px}.A .vstat .l2{font-size:17px;margin-top:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.A .vstat .l3{font-size:17px;font-weight:600;margin-top:5px;white-space:nowrap}
 /* irrigation */
 .A .lawn{position:absolute;left:0;top:96px;width:492px;height:246px;-webkit-mask-image:linear-gradient(180deg,transparent 16%,#000 46%);mask-image:linear-gradient(180deg,transparent 16%,#000 46%)}
 .A .lawn img{position:absolute;inset:0;width:100%;height:100%;transition:opacity 1s}
@@ -539,6 +540,7 @@ html.light .A .vt i{opacity:.50}
 .phone .offs { top: auto; bottom: 16px; right: 14px; gap: 6px; } .phone .t-lights .off-btn { padding: 0 12px 0 10px !important; gap: 6px; font-size: 16px; }
 @media (max-width: 380px) { .phone .fd .hl { font-size: 15px; } .phone .t-lights .off-btn { padding: 0 10px 0 8px !important; gap: 4px; font-size: 15px; } }
 .phone .tile.t-vac { height: 340px; }
+@media (max-width: 380px) { .phone .t-vac .nextclean .l1 { font-size: 18px; } .phone .t-vac .vroom { font-size: 26px; } .phone .t-vac .nextclean .l2 { font-size: 16px; } }
 .phone .tile.t-irr { height: 340px; } .phone .lawn { left: auto; right: -21px; } .phone .qrun { padding: 0 11px !important; } .phone .qruns { left: 14px; right: 14px; }
 /* the cameras side by side, the buttons under them */
 .phone .cams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .phone .cam { position: relative !important; aspect-ratio: 16 / 9; width: 100%; } .phone .guard { grid-column: 1 / -1; flex-direction: row; gap: 10px; }
