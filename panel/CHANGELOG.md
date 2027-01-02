@@ -6,6 +6,7 @@
 - The last 24 hours are **Open-Meteo's estimate** for the house (marked "est."), not a rain gauge. While the backup forecast is in use they show —
 - Sonos volume: if a speaker doesn't take a new volume, Panel shows the real number within about 3 seconds and says so
 - Panel keeps a log of volume changes, to track down the living room volume problem
+- Vacuum card: the status messages have their own space and never sit on top of the robot, the map or the buttons. When the robot stops at its dock during a clean, the card says Mid-clean instead of Ready
 - Fix: a bad answer while reading the camera recordings can no longer stop Panel
 - Settings footer and System info show 2.3.0
 
