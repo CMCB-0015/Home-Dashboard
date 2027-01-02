@@ -588,3 +588,13 @@ html.resting .px *, html.resting .px *::before, html.resting .px *::after { anim
 /* Plug handle drawn at the charge port (Tesla's pictures show the port closed) */
 .A .car svg .plug{fill:none;stroke:#8f99a3;stroke-width:9;stroke-linecap:round}.A .car svg .plugtip{fill:none;stroke:#2b3238;stroke-width:7;stroke-linecap:round}
 html.light .A .car svg .plug{stroke:#9aa3ab}
+
+/* Rain by the hour and the Rain tab (2.3.0) */
+.A .hh .rn.amt{display:flex;align-items:flex-end;gap:5px;height:20px;font-weight:700;line-height:1}.A .hh .rn.amt .u{font-weight:600;opacity:.75;font-size:14px;margin-left:-2px}
+.A .hh .rbar{display:block;width:7px;border-radius:2px 2px 1px 1px;background:var(--rain);flex:none}
+.A .rainp{position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}.A .rainp svg{position:absolute;inset:0}
+.A .rtot{position:absolute;top:70px;display:flex;align-items:baseline;gap:8px;transition:opacity .12s}.A .rtot.l{left:16px}.A .rtot.r{right:16px}.A .rtot .q{color:var(--dim);font-size:16px;font-weight:600}.A .rtot .q.est{font-size:14px;margin-left:-2px}.A .rtot b{font:600 24px "Space Grotesk",Inter,sans-serif;color:var(--rain)}
+.A .rainp.holding .rtot{opacity:0}
+.A .rread{position:absolute;top:64px;left:50%;transform:translateX(-50%);display:flex;align-items:baseline;gap:10px;padding:2px 14px 4px;border-radius:16px;background:var(--sea);white-space:nowrap;pointer-events:none;z-index:1}.A .rread b{font:600 28px "Space Grotesk",Inter,sans-serif;color:var(--rain)}.A .rread .q{color:var(--ink);font-size:16px;font-weight:600}.A .rread .q:last-child{color:var(--dim)}
+.A .rtick{position:absolute;transform:translateX(-50%);font-size:14px;color:var(--dim);white-space:nowrap;pointer-events:none}.A .rtick.now{color:var(--ink);font-weight:700}
+.A .rnote{position:absolute;left:16px;top:76px;color:var(--dim);font-size:16px}

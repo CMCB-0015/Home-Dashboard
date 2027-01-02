@@ -16,6 +16,8 @@ import { localDay, useMinute } from './WeatherTile'
 // rain radar and the tides. On Tides the week turns into the week's tides.
 
 const HOUR = 3_600_000
+/** Rain in inches the way the window writes it: .04, .35, 1.2 */
+const amt = (n: number) => (n >= 0.995 ? n.toFixed(1) : n.toFixed(2).replace(/^0/, ''))
 const hourLabel = (t: number) => { const h = new Date(t).getHours(); return `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` }
 const inches = (n?: number) => (n && n >= 0.05 ? `${n.toFixed(1)} in` : '')
 const uvWord = (n: number) => (n < 3 ? 'low' : n < 6 ? 'moderate' : n < 8 ? 'high' : 'very high')
@@ -57,7 +59,7 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
   const dark = useDark()
   const now = useMinute()
   const [picked, setDay] = useState(first)
-  const [tab, setTab] = useState(firstTab ?? 'radar')
+  const [tab, setTab] = useState<'radar' | 'rain' | 'tides'>(firstTab ?? 'radar')
   const [fact, setFact] = useState<string | null>(null)
   const [full, setFull] = useState(false)
   const strip = useRef<HTMLDivElement>(null)
@@ -78,7 +80,7 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
   const hours = all.filter((h) => { const t = Date.parse(h.time); return t > start - (isNow ? 0 : 1) && t < start + (isNow ? 25 : 18) * HOUR })
   const facts = factsOf(w, day)
   const chosen = facts.find((x) => x.name === fact) ?? null
-  const wet = hours.some((h) => h.rainChancePct >= 10)
+  const wet = hours.some((h) => h.rainChancePct >= 10 || h.rainIn >= 0.01)
 
   // The tides follow the same days as the weather. Until NOAA has sent them the week keeps its weather
   const days = w.daily.slice(0, 7).map((x) => localDay(x.date).getTime())
@@ -125,7 +127,9 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
                 <span>{isNow && i === 0 ? 'Now' : hourLabel(Date.parse(h.time))}</span>
                 <WeatherIcon kind={isNow && i === 0 ? sky.icon : h.icon} size={38} />
                 <span className="v">{chosen ? (isNow && i === 0 ? `${chosen.value}${chosen.unit?.startsWith('mph') ? ' mph' : ''}` : chosen.hour(h) ?? '–') : `${isNow && i === 0 ? w.current.tempF : h.tempF}°`}</span>
-                {h.rainChancePct >= 10 && <span className="rn">{h.rainChancePct}%</span>}
+                {h.rainIn >= 0.01
+                  ? <span className="rn amt"><i className="rbar" style={{ height: `${Math.round(3 + Math.min(1, h.rainIn / 0.3) * 17)}px` }} aria-hidden />{amt(h.rainIn)}<span className="u"> in</span></span>
+                  : h.rainChancePct >= 10 && <span className="rn">{h.rainChancePct}%</span>}
               </div>
             ))}
           </div>
@@ -160,11 +164,12 @@ export function WeatherWindow({ day: first, tab: firstTab, onClose }: { day: num
         </div>
 
         <div className="panel2">
-          {tab === 'radar'
+          {tab === 'rain' ? <RainPanel w={w} now={now} /> : tab === 'radar'
             ? <RadarMini lat={w.lat ?? 33.427} lon={w.lon ?? -117.612} mapsKey={data.mapsKey ?? null} paused={full} onOpen={() => setFull(true)} />
             : <TidePanel all={sea} now={now} t0={date.getTime()} />}
-          <div className="segs" role="tablist" aria-label="Radar or tides">
+          <div className="segs" role="tablist" aria-label="Radar, rain or tides">
             <button type="button" role="tab" aria-selected={tab === 'radar'} className={tab === 'radar' ? 'seg on' : 'seg'} onClick={() => setTab('radar')}>Radar</button>
+            <button type="button" role="tab" aria-selected={tab === 'rain'} className={tab === 'rain' ? 'seg on' : 'seg'} onClick={() => setTab('rain')}>Rain</button>
             <button type="button" role="tab" aria-selected={tab === 'tides'} className={tab === 'tides' ? 'seg on' : 'seg'} onClick={() => setTab('tides')}>Tides</button>
           </div>
         </div>
@@ -251,6 +256,80 @@ function TidePanel({ all, now, t0 }: { all: Tide[]; now: number; t0: number }) {
         <div key={e.t} className={h !== null && e.t < now ? 'tidemark past' : 'tidemark'} style={{ left: `${(at[i] / W) * 100}%` }}><div className={!e.high && e.ft < 0 ? 'minus' : undefined}><span className="wideonly">{e.high ? 'High' : 'Low'} </span>{tideText(e)}</div><div className="dim">{clockAt(e.t)}</div></div>
       ))}
       <div className="tideword">{h !== null ? `Now ${h > -0.05 ? Math.abs(h).toFixed(1) : `−${(-h).toFixed(1)}`} ft, ${next?.high ? 'rising' : 'falling'}` : new Date(t0).toLocaleDateString('en-US', { weekday: 'long' })}</div>
+    </div>
+  )
+}
+
+/** The Rain tab (2.3.0): the last 24 hours (Open-Meteo's estimate), a Now line, then the next 24
+ * hours of forecast, with both totals. Press and hold anywhere on it to read an hour; the reading
+ * goes away on release. */
+function RainPanel({ w, now }: { w: Weather; now: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ W: 482, H: 224 })
+  const [held, setHeld] = useState<number | null>(null)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setSize({ W: el.clientWidth || 482, H: el.clientHeight || 224 }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const { W, H } = size
+  const B1 = H - 38, B0 = Math.max(112, B1 - 86)
+  const thisHour = Math.floor(now / HOUR) * HOUR
+  const past = (w.rainPast ?? []).map((x) => ({ t: Date.parse(x.time), v: x.inches, pop: null as number | null, past: true }))
+    .filter((x) => x.t < thisHour && x.t >= thisHour - 24 * HOUR)
+  const next = (w.hours ?? []).map((h) => ({ t: Date.parse(h.time), v: h.rainIn, pop: h.rainChancePct as number | null, past: false }))
+    .filter((x) => x.t >= thisHour && x.t < thisHour + 24 * HOUR)
+  const all = [...past, ...next]
+  if (!all.length) return <div className="rainp"><div className="rnote">No rain hours to show yet</div></div>
+  const top = Math.max(0.1, ...all.map((x) => x.v)), bw = W / all.length
+  const sumPast = past.reduce((a, x) => a + x.v, 0), sumNext = next.reduce((a, x) => a + x.v, 0)
+  const xNow = past.length * bw
+  const yOf = (v: number) => B1 - Math.max(3, (v / top) * (B1 - B0))
+  const chance = next.map((x, i) => `${(xNow + (i + 0.5) * bw).toFixed(1)} ${(B1 - ((x.pop ?? 0) / 100) * (B1 - B0)).toFixed(1)}`)
+  const ticks = all.map((x, i) => ({ i, h: new Date(x.t).getHours() }))
+    .filter((x) => x.h % 6 === 0 && Math.abs((x.i + 0.5) * bw - xNow) > 34 && (x.i + 0.5) * bw > 26 && (x.i + 0.5) * bw < W - 26)
+  const h12 = (h: number) => (h === 0 ? '12 AM' : h === 12 ? '12 PM' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`)
+
+  // Press and hold: the finger's hour, followed as it slides, gone on release
+  const pick = (e: React.PointerEvent) => {
+    const r = box.current?.getBoundingClientRect()
+    if (!r) return
+    setHeld(Math.max(0, Math.min(all.length - 1, Math.floor(((e.clientX - r.left) / r.width) * all.length))))
+  }
+  const let_go = () => setHeld(null)
+  const x = held === null ? null : all[held]
+  const dayOf = (t: number) => { const d = new Date(t).toDateString(); return d === new Date(now).toDateString() ? '' : t < now ? 'Yesterday ' : 'Tomorrow ' }
+
+  return (
+    <div ref={box} className={`rainp${held !== null ? ' holding' : ''}`}
+      onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); pick(e) }}
+      onPointerMove={(e) => { if (held !== null) pick(e) }}
+      onPointerUp={let_go} onPointerCancel={let_go} onLostPointerCapture={let_go} onContextMenu={(e) => e.preventDefault()}
+      role="img" aria-label={`Rain. ${past.length ? `About ${amt(sumPast)} inches in the last 24 hours, ` : ''}${amt(sumNext)} expected in the next 24`}>
+      <div className="rtot l"><span className="q">Last 24 h</span><b>{past.length ? `${amt(sumPast)} in` : '—'}</b>{past.length > 0 && <span className="q est">est.</span>}</div>
+      <div className="rtot r"><span className="q">Next 24 h</span><b>{amt(sumNext)} in</b></div>
+      {x && (
+        <div className="rread" aria-live="polite">
+          <span className="q">{dayOf(x.t)}{hourLabel(x.t)}</span>
+          <b>{x.v >= 0.01 ? `${amt(x.v)} in` : 'None'}</b>
+          <span className="q">{x.past ? 'estimate' : x.pop !== null && x.pop > 0 ? `${x.pop}% chance` : 'forecast'}</span>
+        </div>
+      )}
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
+        {held !== null && <rect x={held * bw} width={bw} y={B0 - 6} height={B1 - B0 + 6} rx="3" fill="var(--ink)" fillOpacity=".09" />}
+        {next.length > 0 && <path d={`M${xNow.toFixed(1)} ${B1} L${chance.join(' L')} L${(xNow + next.length * bw).toFixed(1)} ${B1} Z`} fill="var(--rain)" fillOpacity=".10" />}
+        {next.length > 0 && <path d={`M${chance.join(' L')}`} fill="none" stroke="var(--rain)" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="3 4" />}
+        {all.map((x, i) => x.v > 0 && (
+          <rect key={x.t} x={i * bw + Math.min(1.5, bw * 0.15)} width={Math.max(1, bw - Math.min(3, bw * 0.3))} y={yOf(x.v)} height={B1 - yOf(x.v)} rx={Math.min(2.5, bw / 4)}
+            fill="var(--rain)" fillOpacity={held === i ? 1 : x.past ? 0.95 : 0.5} />
+        ))}
+        {past.length > 0 && <line x1={xNow} x2={xNow} y1={B0 - 6} y2={B1 + 4} stroke="var(--ink)" strokeOpacity=".7" strokeWidth="2" />}
+        <line x1="0" x2={W} y1={B1 + 0.5} y2={B1 + 0.5} stroke="var(--ink)" strokeOpacity=".15" />
+      </svg>
+      {past.length > 0 && <span className="rtick now" style={{ left: xNow, top: B1 + 9 }}>Now</span>}
+      {ticks.map((t) => <span key={t.i} className="rtick" style={{ left: (t.i + 0.5) * bw, top: B1 + 9 }}>{h12(t.h)}</span>)}
     </div>
   )
 }

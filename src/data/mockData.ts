@@ -69,7 +69,10 @@ function demoWeatherWeek() {
     windMph: k === 3 ? 14 : 9, windDir: k === 3 ? 'SW' : 'W', gustMph: k === 3 ? 24 : 15, uvIndex: k === 3 ? 1 : 5,
     humidityMin: k === 3 ? 82 : 55, humidityMax: k === 3 ? 94 : 78, dewPointF: k === 3 ? 54 : 52,
   }))
-  return { hours, daily }
+  // Sample data: a band of rain last night, for the Rain tab's last 24 hours
+  const past = [0, 0, 0, 0, 0, 0, 0, 0, 0.01, 0.03, 0.07, 0.12, 0.09, 0.06, 0.04, 0.02, 0.01, 0, 0, 0, 0, 0, 0, 0]
+  const rainPast = past.map((inches, i) => { const t = new Date(); t.setMinutes(0, 0, 0); t.setHours(t.getHours() - (24 - i)); return { time: t.toISOString(), inches } })
+  return { hours, daily, rainPast, rainPastSource: 'Sample data' }
 }
 
 // Demo calendar colors (Family is pinned blue in src/config/home.ts)

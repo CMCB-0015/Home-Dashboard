@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0
+- **Weather window: how much rain, hour by hour.** Each rainy hour shows its amount (.01 in, .12 in, .35 in…) with a small blue bar that grows with it, so a drizzle and a downpour look different at a glance. Hours with less than .01 in keep the chance of rain
+- **Rain tab**, between Radar and Tides: the last 24 hours, a Now line, then the next 24, with both totals. **Press and hold** anywhere on it to read an hour (time, amount, chance); slide to read the others; let go and it's gone. Radar still opens first every time
+- The last 24 hours are **Open-Meteo's estimate** for the house (marked "est."), not a rain gauge. While the backup forecast is in use they show —
+- Sonos volume: if a speaker doesn't take a new volume, Panel shows the real number within about 3 seconds and says so
+- Panel keeps a log of volume changes, to track down the living room volume problem
+- Fix: a bad answer while reading the camera recordings can no longer stop Panel
+- Settings footer and System info show 2.3.0
+
 ## 2.2.0
 - **Camera window.** Tap a camera on the Home page and its newest motion opens big: what it was (Person, Motion; Pet or Vehicle when an Away alert said so), when ("just now", "12 min ago"), and **Play clip** for the HomeBase's recording of it, with Pause, the time, a bar you can tap to jump, and sound on or off
   - On the right, every event of the last 14 days, by day (Today, Yesterday, Thursday, Dec 24…), each with its picture, time and clip length. **All** or **People**; **Newer** and **Older** step through them

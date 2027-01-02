@@ -505,6 +505,11 @@ export interface WeatherStatus {
 }
 
 export interface Weather {
+  /** Rain hour by hour over the 24 whole hours before this one (2.3.0), oldest first. Missing
+   * when the backup forecast is in use or the request didn't answer. */
+  rainPast?: { time: string; inches: number }[]
+  /** Where rainPast came from, e.g. "Open-Meteo estimate" */
+  rainPastSource?: string
   location: string
   /** Where this forecast came from ("Open-Meteo" or "National Weather Service") */
   source?: string

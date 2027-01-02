@@ -208,7 +208,7 @@ async function readLists() {
     }
     const cams = cameraList()
     let read = 0, added = false
-    for (const dir of root.children ?? []) {
+    for (const dir of root?.children ?? []) {
       const id = String(dir.media_content_id ?? '')
       const sn = id.slice(ROOT.length + 1).split('/')[1] ?? ''
       const cam = cams.find((c) => sn && c.serials.includes(sn)) ?? cams.find((c) => norm(c.name) === norm(String(dir.title ?? '')))
@@ -222,9 +222,14 @@ async function readLists() {
         camNote.set(cam.id, msg(e))
       }
     }
-    clipsState = read ? 'ok' : root.children?.length ? 'error' : 'none'
-    clipsNote = read ? null : root.children?.length ? 'The HomeBase didn’t send its recordings list.' : 'No camera is listed with recordings (they need a HomeBase 3).'
+    clipsState = read ? 'ok' : root?.children?.length ? 'error' : 'none'
+    clipsNote = read ? null : root?.children?.length ? 'The HomeBase didn’t send its recordings list.' : 'No camera is listed with recordings (they need a HomeBase 3).'
     if (added) { save(); bump() }
+  } catch (e) {
+    // Anything unexpected in the answer is logged, never allowed to stop Panel (2.3.0)
+    clipsState = 'error'
+    clipsNote = `The HomeBase's recordings didn't load (${msg(e)}).`
+    console.warn('[camera events] reading the recordings failed:', msg(e))
   } finally { listing = false }
 }
 

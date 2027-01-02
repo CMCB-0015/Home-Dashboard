@@ -253,13 +253,17 @@ calendars Google reports. To undo: Google Account → Security → Third-party a
 The tile shows the sky as it is: the sun rides an arc from sunrise to sunset (the moon rides it at night), with
 clouds, rain, fog or stars, and the next six days underneath. **Tap it anywhere for the weather window**, or tap
 a day to open it on that day: hour by hour, seven days as low-to-high bars, and humidity, dew point, air quality,
-wind, gusts and UV (tap one to see it hour by hour), plus **Radar** or **Tides**. On Tides the week turns into the next seven days of tides
+wind, gusts and UV (tap one to see it hour by hour), plus **Radar**, **Rain** or **Tides** (Radar is always the one that opens).
+Each hour with .01 in or more of rain shows the amount with a small blue bar that grows with it (full height at .30 in).
+**Rain** shows the last 24 hours, a Now line and the next 24, with both totals; press and hold anywhere on it to read an
+hour (its time, amount and chance), slide to read others, and let go to hide it. The last 24 hours are Open-Meteo's own
+estimate for the house (one small extra request, `past_hours=24`), not a rain gauge; while the backup is in use they show —. On Tides the week turns into the next seven days of tides
 (highest high and lowest low, with their times; orange is below 0 ft); tap a day for all of its highs and lows.
 
 Data: Open-Meteo, every 10 minutes; if Open-Meteo doesn't answer, the National Weather Service
 (api.weather.gov) takes over automatically and Open-Meteo is tried again at every refresh. Settings → Weather
 shows which source is in use, and `/api/setup-check` → `weather` shows each source's last result. The backup has
-no UV index or air quality, so those are blank while it's in use.
+no UV index, air quality or past rain, so those are blank while it's in use.
 
 **Radar** (its button on the tile, or in the window) loops the last hour of National Weather Service radar in 5-minute
 frames (Iowa State University's free tile service, `nexrad-n0q`), on a Google map

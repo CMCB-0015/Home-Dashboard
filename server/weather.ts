@@ -87,8 +87,9 @@ export async function getWeather(): Promise<Weather> {
     const s = status[src]
     s.lastTry = new Date().toISOString()
     try {
-      const { f, aqi } = src === 'open-meteo' ? await fromOpenMeteo(lat, lon) : { f: await nwsForecast(Number(lat), Number(lon)), aqi: null }
+      const { f, aqi, rainPast } = src === 'open-meteo' ? await fromOpenMeteo(lat, lon) : { f: await nwsForecast(Number(lat), Number(lon)), aqi: null, rainPast: undefined }
       const data = build(f, aqi, { name, lat, lon, source: s.name, hasUv: src === 'open-meteo' })
+      if (rainPast) Object.assign(data, { rainPast, rainPastSource: 'Open-Meteo estimate' })
       Object.assign(s, { ok: true, lastOk: s.lastTry, error: null })
       if (using !== src) console.log(`[weather] using ${s.name}`)
       using = src
@@ -113,9 +114,11 @@ async function fromOpenMeteo(lat: string, lon: string) {
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max',
   })
 
-  const [fRes, aRes] = await Promise.all([
+  const [fRes, aRes, pRes] = await Promise.all([
     fetch(`${env('OPEN_METEO_URL') ?? 'https://api.open-meteo.com/v1/forecast'}?${q}`, { signal: AbortSignal.timeout(15_000) }),
     fetch(`${env('OPEN_METEO_AQ_URL') ?? 'https://air-quality-api.open-meteo.com/v1/air-quality'}?latitude=${lat}&longitude=${lon}&current=us_aqi&hourly=us_aqi&timezone=auto&forecast_days=7`, { signal: AbortSignal.timeout(15_000) }).catch(() => null),
+    // The last 24 hours of rain (2.3.0): Open-Meteo's own estimate for this spot, not a gauge
+    fetch(`${env('OPEN_METEO_URL') ?? 'https://api.open-meteo.com/v1/forecast'}?latitude=${lat}&longitude=${lon}&hourly=precipitation&precipitation_unit=inch&timezone=auto&past_hours=24&forecast_hours=1`, { signal: AbortSignal.timeout(15_000) }).catch(() => null),
   ])
   if (!fRes.ok) throw new Error(`Open-Meteo returned ${fRes.status}`)
   const f = await fRes.json()
@@ -125,7 +128,19 @@ async function fromOpenMeteo(lat: string, lon: string) {
     const at = new Map<string, number>(air.hourly.time.map((t: string, i: number) => [t, air.hourly.us_aqi[i]]))
     f.hourly.us_aqi = f.hourly.time.map((t: string) => at.get(t) ?? null)
   }
-  return { f, aqi: air?.current?.us_aqi ?? null }
+  const past = pRes && pRes.ok ? await pRes.json().catch(() => null) : null
+  return { f, aqi: air?.current?.us_aqi ?? null, rainPast: past ? pastRain(past) : undefined }
+}
+
+/** Open-Meteo's past hours → the 24 whole hours before this one, oldest first */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function pastRain(p: any): Weather['rainPast'] {
+  const t: unknown = p?.hourly?.time, v: unknown = p?.hourly?.precipitation
+  if (!Array.isArray(t) || !Array.isArray(v) || typeof p.utc_offset_seconds !== 'number') return undefined
+  const thisHour = Math.floor(Date.now() / 3_600_000) * 3_600_000
+  const out = t.map((x: string, i) => ({ time: withOffset(x, p.utc_offset_seconds), inches: typeof v[i] === 'number' ? Math.round(v[i] * 100) / 100 : 0 }))
+    .filter((x) => { const at = Date.parse(x.time); return at < thisHour && at >= thisHour - 24 * 3_600_000 })
+  return out.length >= 20 ? out : undefined
 }
 
 /** An Open-Meteo-shaped forecast (from Open-Meteo itself, or the NWS translated) → the card's weather */

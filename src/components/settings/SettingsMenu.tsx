@@ -267,6 +267,7 @@ function WeatherSection() {
           </div>
         ))}
       </div>
+      <div className="text-[17px] text-ink-dim">Past 24 h rain: {data?.weather?.rainPastSource ?? (using?.role === 'backup' ? 'not available from the backup' : '—')}</div>
       <div className="text-[17px] text-ink-dim">Location: {data?.weather?.location ?? 'San Clemente'}, refreshes every 10 minutes</div>
     </Section>
   )
