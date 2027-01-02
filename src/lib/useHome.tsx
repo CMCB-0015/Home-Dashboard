@@ -28,6 +28,10 @@ interface HomeContextValue {
   /** A short message about a button press that didn't go through */
   notice: string | null
   clearNotice: () => void
+  /** Show a short message at the bottom of the screen */
+  say: (message: string) => void
+  /** Fetch the real state now and show it; null if the server can't be reached */
+  resync: () => Promise<HomeState | null>
 }
 
 const HomeContext = createContext<HomeContextValue | null>(null)
@@ -123,8 +127,11 @@ export function HomeProvider({ children }: { children: ReactNode }) {
   const resync = useCallback(async () => {
     try {
       const res = await fetch('/api/home-state')
-      if (res.ok) setData((await res.json()) as HomeState)
-    } catch { /* the live connection will catch up */ }
+      if (!res.ok) return null
+      const state = (await res.json()) as HomeState
+      setData(state)
+      return state
+    } catch { return null /* the live connection will catch up */ }
   }, [])
 
   const send = useCallback(async (path: string, body: unknown, opts?: { refresh?: boolean; quiet?: boolean }) => {
@@ -153,8 +160,9 @@ export function HomeProvider({ children }: { children: ReactNode }) {
   }, [resync])
 
   const clearNotice = useCallback(() => setNotice(null), [])
+  const say = useCallback((message: string) => setNotice(message), [])
 
-  return <HomeContext.Provider value={{ data, live, lock, unlock, update, send, notice, clearNotice }}>{children}</HomeContext.Provider>
+  return <HomeContext.Provider value={{ data, live, lock, unlock, update, send, notice, clearNotice, say, resync }}>{children}</HomeContext.Provider>
 }
 
 export function useHome(): HomeContextValue {

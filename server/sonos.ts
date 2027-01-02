@@ -9,6 +9,7 @@ import type { QueueItem, SonosFavorite, SonosPreset, SonosSpeaker, SonosState } 
 import { HOME, matchName } from '../src/config/home.ts'
 import { ha, type BrowseItem, type HAState } from './ha.ts'
 import { cacheGet, cacheSet } from './cache.ts'
+import { followVolume } from './sonosVolume.ts'
 
 // ── Speakers ─────────────────────────────────────────────────────────────
 
@@ -358,7 +359,7 @@ async function setVolumes(raw: unknown) {
     if (!Number.isFinite(v) || v < 0 || v > 100) throw new Error('Volume must be 0–100')
   }
   needReachable(want.map(([id]) => id))
-  await Promise.all(want.map(([id, v]) => ha.callService('media_player', 'volume_set', { volume_level: v / 100 }, [id])))
+  await Promise.all(want.map(([id, v]) => followVolume(id, v, () => ha.callService('media_player', 'volume_set', { volume_level: v / 100 }, [id]))))
 }
 
 // ── Grouping while the music plays (2.0.0) ───────────────────────────────

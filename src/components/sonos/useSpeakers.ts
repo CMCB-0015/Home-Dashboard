@@ -12,7 +12,9 @@ const TAP_MS = 380
 const GROUP_WAIT_MS = 15_000
 /** While sliding, send at most this often */
 const VOLUME_MS = 180
-/** After the last change, how long our own number may stay up before Sonos's counts again */
+/** After the last change, how long Sonos gets to report it before the screen checks */
+const VOLUME_CHECK_MS = 2500
+/** Home Assistant hasn't even answered: the longest our own number may stay up */
 const VOLUME_HOLD_MS = 6000
 
 const NONE: SonosSpeaker[] = []
@@ -47,7 +49,7 @@ export function useSpeakers(): Speakers {
 }
 
 function useSpeakerState(p: SonosState | null): Speakers {
-  const { send, update } = useHome()
+  const { send, update, say, resync } = useHome()
   const all = p?.speakers ?? NONE
   const real = useMemo(() => all.find((s) => s.id === p?.id)?.group.filter((id) => all.some((s) => s.id === id)) ?? [], [all, p?.id])
 
@@ -91,6 +93,8 @@ function useSpeakerState(p: SonosState | null): Speakers {
   const mineRef = useRef(mine)
   const out = useRef<Record<string, number>>({})
   const lastSent = useRef(0), sendTimer = useRef(0), holdTimer = useRef(0)
+  /** The request on its way (0 = none): one at a time, so changes arrive in order and can't pile up */
+  const flight = useRef(0), flightNo = useRef(0), changeNo = useRef(0)
   const allRef = useRef(all)
   allRef.current = all
   const vol = useCallback((id: string) => mineRef.current[id] ?? allRef.current.find((s) => s.id === id)?.volumePct ?? 0, [])
@@ -102,14 +106,44 @@ function useSpeakerState(p: SonosState | null): Speakers {
     if (ids.every((id) => all.find((s) => s.id === id)?.volumePct === mine[id])) { mineRef.current = {}; setMine({}) }
   }, [all, mine])
 
+  const flushRef = useRef(() => {})
   const flush = useCallback(() => {
     clearTimeout(sendTimer.current); sendTimer.current = 0
     const volumes = out.current
-    if (!Object.keys(volumes).length) return
+    if (flight.current || !Object.keys(volumes).length) return // the newest number goes out when the answer is in
     out.current = {}
     lastSent.current = Date.now()
-    void send('sonos/command', { command: 'volumes', volumes }).then((ok) => { if (!ok) { mineRef.current = {}; setMine({}) } })
+    const no = flight.current = ++flightNo.current
+    void send('sonos/command', { command: 'volumes', volumes }).then((ok) => {
+      if (flight.current !== no) return // the screen already gave up on this one
+      flight.current = 0
+      if (ok) return flushRef.current()
+      clearTimeout(holdTimer.current)
+      out.current = {}; mineRef.current = {}; setMine({})
+    })
   }, [send])
+  flushRef.current = flush
+
+  // Did the speakers keep it? If not, show their real volume and say so, rather than quietly
+  // going back to the old number. Asks the server, so a dropped live connection can't fool it.
+  const check = useCallback((due: number, last: number) => {
+    holdTimer.current = window.setTimeout(async () => {
+      const now = Date.now(), no = changeNo.current
+      if (flight.current && now < last) return check(Math.min(now + 250, last), last)
+      const asked = mineRef.current, unanswered = flight.current > 0
+      if (!Object.keys(asked).length) return
+      if (unanswered) { flight.current = 0; out.current = {} } // nothing may go out long after the message
+      const real = unanswered ? allRef.current : (await resync())?.sonos?.speakers
+      if (no !== changeNo.current) return // changed again meanwhile: that one gets its own check
+      mineRef.current = {}; setMine({})
+      if (now - due > 2000) return // the screen was asleep: old news
+      if (!real) return say('Lost touch with the dashboard server, so the volume may not have changed')
+      const off = real.filter((s) => asked[s.id] !== undefined && s.volumePct !== asked[s.id])
+      if (!off.length) return
+      const why = unanswered ? 'Home Assistant hasn’t answered yet' : 'Sonos didn’t take the change'
+      say(off.length === 1 ? `${off[0].name} is at ${off[0].volumePct}, not ${asked[off[0].id]}. ${why}` : `${off.map((s) => s.name).join(', ')}: the volume didn’t change as asked. ${why}`)
+    }, due - Date.now())
+  }, [resync, say])
 
   const group = wish ? wish.filter((id) => all.some((s) => s.id === id)) : real
   const groupRef = useRef(group)
@@ -124,8 +158,9 @@ function useSpeakerState(p: SonosState | null): Speakers {
     if (wait <= 0) flush()
     else if (!sendTimer.current) sendTimer.current = window.setTimeout(flush, wait)
     clearTimeout(holdTimer.current)
-    holdTimer.current = window.setTimeout(() => { mineRef.current = {}; setMine({}) }, VOLUME_HOLD_MS)
-  }, [flush])
+    changeNo.current++
+    check(Date.now() + VOLUME_CHECK_MS, Date.now() + VOLUME_HOLD_MS)
+  }, [flush, check])
   const loud = (id: string) => {
     const ids = id === 'group' ? groupRef.current : [id]
     return ids.length ? Math.round(ids.reduce((t, x) => t + (mine[x] ?? all.find((s) => s.id === x)?.volumePct ?? 0), 0) / ids.length) : 0

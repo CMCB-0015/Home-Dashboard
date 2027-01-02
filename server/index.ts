@@ -56,6 +56,7 @@ import { cameraEvents, cameraEventsNotes, pictureResponse, serveClip, startCamer
 import { calendarRangeEvents, createEvent, updateEvent, removeEvent, onCalendarChange } from './calendar.ts'
 import { linkStart, linkFinish, unlink, gcalStatus, listCalendars, gcalLinked } from './gcal.ts'
 import { sonosCommand, playPreset, playOn, getQueue, jumpToQueue, refreshFavorites, sonosNotes, savePreset, renamePreset, deletePreset } from './sonos.ts'
+import { volumeChanges } from './sonosVolume.ts'
 import { rachioCommand, rachioConfigured, rachioDebug, startRachioWatcher, pokeRachio, latestRachio, rachioError } from './rachio.ts'
 import { scheduledCommand, startQuickRunScheduler } from './rachioScheduled.ts'
 import { startVacuumScheduler, vacuumScheduledCommand } from './vacuumScheduled.ts'
@@ -175,7 +176,7 @@ const routes: Record<string, Handler> = {
     calendars: ha.all('calendar').map((c) => ({ id: c.entity_id, name: ha.name(c) })),
     calendarProblem: calendarError(),
     googleCalendarLink: { ...gcalStatus(), calendars: gcalLinked() ? await listCalendars(true).catch((e) => String(e instanceof Error ? e.message : e)) : null },
-    sonos: { notes: ha.status === 'connected' ? sonosNotes() : [], speakers: ha.all('media_player').filter((p) => ha.platform(p.entity_id) === 'sonos').map((p) => ({ id: p.entity_id, name: ha.name(p), state: p.state })) },
+    sonos: { volumeChanges: volumeChanges(), notes: ha.status === 'connected' ? sonosNotes() : [], speakers: ha.all('media_player').filter((p) => ha.platform(p.entity_id) === 'sonos').map((p) => ({ id: p.entity_id, name: ha.name(p), state: p.state })) },
     tesla: ha.status === 'connected' ? teslaNotes() : null,
     vacuum: ha.status === 'connected' ? vacuumNotes() : null,
     shopping: ha.status === 'connected' ? shoppingNotes() : null,
